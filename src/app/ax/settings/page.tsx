@@ -14,7 +14,8 @@ import { AutoRulesPanel } from "@/components/domain/AutoRulesPanel";
 import { DataPanel } from "@/components/domain/DataPanel";
 import { ErrorLogPanel } from "@/components/domain/ErrorLogPanel";
 import { fmtDateTime } from "@/lib/format";
-import { Badge, Button, Card, DemoBadge, NextBadge, PageHeader, SegmentedControl, cx, AiReadyBadge } from "@/components/ui/ui";
+import { AI_ACTIONS, AI_MODE_LABEL } from "@/lib/ai-actions";
+import { Badge, Button, Card, DemoBadge, NextBadge, PageHeader, SegmentedControl, cx } from "@/components/ui/ui";
 import { Confirm } from "@/components/ui/overlay";
 
 function SettingsInner() {
@@ -28,7 +29,6 @@ function SettingsInner() {
   const seededAt = useStore((s) => s.seededAt);
   const openTutorial = useUi((s) => s.openTutorial);
   const openPresentation = useUi((s) => s.openPresentation);
-  const openAi = useUi((s) => s.openAi);
   const openNext = useUi((s) => s.openNext);
   const router = useRouter();
   const params = useSearchParams();
@@ -140,18 +140,7 @@ function SettingsInner() {
             <AutoRulesPanel />
           </Section>
           <Section id="ai" icon={<Sparkles size={18} className="text-accent" />} title="AI">
-            <div className="space-y-2 text-[0.88rem]">
-              {[
-                { k: "brief", n: "AI-02 오늘의 업무 브리핑", m: "RULE + LLM", s: "규칙 동작 중" },
-                { k: "consult", n: "AI-01 상담 요약", m: "LLM", s: "AI READY" },
-                { k: "project", n: "AI-03 프로젝트 요약", m: "RULE", s: "규칙 동작 중" },
-                { k: "missing", n: "AI-04 자료 누락 체크", m: "RULE", s: "동작 중 (AI 아님)" },
-                { k: "draft", n: "AI-05 커뮤니케이션 초안", m: "템플릿", s: "동작 중" },
-              ].map((a) => (
-                <div key={a.k} className="flex items-center justify-between rounded-xl border border-line px-3 py-2.5"><div><div className="font-semibold">{a.n}</div><div className="text-[0.75rem] text-ink-3">{a.m} · {a.s}</div></div><AiReadyBadge label="설명" onClick={() => openAi({ title: a.n, key: a.k })} /></div>
-              ))}
-            </div>
-            <div className="mt-3 text-[0.78rem] text-ink-3">외부 LLM API 미연결 상태. 모든 AI 기능은 L1 Assist이며 경영·법률 판단을 자동 확정하지 않습니다. API Key 연결 시 상담 요약부터 실제 연결합니다.</div>
+            <AiStatusList />
           </Section>
         </div>
         <div className="space-y-5">
@@ -179,6 +168,36 @@ function SettingsInner() {
       </div>
       </SectionCtx.Provider>
       <Confirm open={confirm} onClose={() => setConfirm(false)} onConfirm={() => { resetDemo(); toast("데모 데이터를 초기화했습니다."); }} title="데모 초기화" desc="모든 Action 상태, 고객 제출, 문의, 알림을 초기 상태로 되돌립니다. 테마·글자 설정은 유지됩니다." confirmText="초기화" danger />
+    </div>
+  );
+}
+
+/** AI 상태 — 버튼 목록(AI_ACTIONS) 하나에서 나온다. 화면에 버튼을 더하면 여기에도 자동으로 보인다 */
+function AiStatusList() {
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <div>
+      <div className="space-y-2 text-[0.88rem]" data-testid="ai-status-list">
+        {AI_ACTIONS.map((a) => (
+          <div key={a.id} className="rounded-xl border border-line px-3 py-2.5">
+            <button type="button" onClick={() => setOpen(open === a.id ? null : a.id)} aria-expanded={open === a.id} className="flex w-full items-center justify-between gap-2 text-left">
+              <span className="min-w-0">
+                <span className="block font-semibold">{a.name}</span>
+                <span className="block text-[0.75rem] text-ink-3">{a.where} · {AI_MODE_LABEL[a.mode]}</span>
+              </span>
+              <span className="flex shrink-0 items-center gap-1.5"><Badge tone="success">작동 중</Badge><ChevronDown size={16} className={cx("text-ink-3 transition-transform", open === a.id && "rotate-180")} /></span>
+            </button>
+            {open === a.id && (
+              <div className="mt-2 space-y-1 border-t border-line pt-2 text-[0.8rem] text-ink-2">
+                <div><b className="text-ink">읽는 것</b> · {a.reads.join(" · ")}</div>
+                <div><b className="text-ink">결과</b> · {a.output}</div>
+                <div><b className="text-ink">사람이 하는 일</b> · {a.human}</div>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 text-[0.78rem] text-ink-3">외부 AI(LLM) API는 연결되어 있지 않습니다. 위 기능은 모두 이 기기 안에서 규칙으로 계산되며, 고객 자료를 외부로 보내지 않습니다. 저장 · 발송은 사람이 버튼을 눌러야만 일어나고, 경영 · 법률 판단은 자동으로 확정하지 않습니다.</div>
     </div>
   );
 }

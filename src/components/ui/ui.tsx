@@ -5,7 +5,7 @@ import { deployedWithoutServer, serverConfigured } from "@/lib/server/client";
 
 import Link from "next/link";
 import { type ReactNode, type ButtonHTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes, forwardRef, useEffect, useRef, useState } from "react";
-import { ChevronRight, Sparkles } from "lucide-react";
+import { ChevronRight, CircleHelp } from "lucide-react";
 
 export function cx(...parts: (string | false | null | undefined)[]) {
   return parts.filter(Boolean).join(" ");
@@ -94,12 +94,13 @@ export function DemoBadge({ className, compact }: { className?: string; compact?
   if (live) return <span className={cx("inline-flex shrink-0 items-center whitespace-nowrap rounded-md bg-success-bg px-1.5 py-0.5 text-[0.65rem] font-bold tracking-wide text-success", className)}>운영</span>;
   return <span className={cx("inline-flex shrink-0 items-center whitespace-nowrap rounded-md bg-warning-bg px-1.5 py-0.5 text-[0.65rem] font-bold tracking-wide text-warning", className)}>{label("DEMO DATA", "DEMO")}</span>;
 }
-export function AiReadyBadge({ onClick, label = "AI READY" }: { onClick?: () => void; label?: string }) {
+/** AI 설명 버튼(실행 안 함) — 회색 물음표. 실제로 작동하는 AI 버튼은 components/ai/AiAction 의 보라색 버튼이다 */
+export function AiReadyBadge({ onClick, label = "AI 설명" }: { onClick?: () => void; label?: string }) {
   return (
     // 폰에서는 아이콘만 — 카드 제목 옆에 글자까지 두면 제목이 세 줄로 쪼개진다.
     // 아이콘만 남으면 폭이 33px 이라 손가락 기준(36px)에 못 미친다 → 폰에서만 최소 폭을 준다
     <button type="button" onClick={onClick} aria-label={label} title={label} className="pressable inline-flex min-h-9 min-w-9 items-center justify-center gap-1 whitespace-nowrap rounded-md border border-line-2 bg-surface px-2 py-0.5 text-[0.7rem] font-bold tracking-wide text-ink-2 hover:bg-surface-2 md:min-h-0 md:min-w-0">
-      <Sparkles size={12} className="text-accent" /> <span className="hidden sm:inline">{label}</span>
+      <CircleHelp size={12} className="text-ink-3" /> <span className="hidden sm:inline">{label}</span>
     </button>
   );
 }

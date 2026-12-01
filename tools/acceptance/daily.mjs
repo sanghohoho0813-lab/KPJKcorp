@@ -660,7 +660,7 @@ const overflow = (page) => page.evaluate(() => document.documentElement.scrollWi
   ok('13 막 등록한 고객: 고객 화면 전부 오류 없음 · 넘침 없음', page.errs.length === 0 && (await overflow(page)) <= 0, page.errs.slice(0, 2).join(' | '));
 }
 
-// ---------- 휴대폰 더보기 메뉴판 · 대시보드 첫 화면 (컨설턴트 휴대폰) ----------
+// ---------- 휴대폰 전체 메뉴(왼쪽 서랍) · 대시보드 첫 화면 (컨설턴트 휴대폰) ----------
 {
   const page = await session('mobile');
   await go(page, '/ax/dashboard');
@@ -669,13 +669,20 @@ const overflow = (page) => page.evaluate(() => document.documentElement.scrollWi
   ok('14 대시보드: 실증 안내는 제목 · 시작만(설명 · 왜는 PC)', await coach.getByRole('button', { name: '실증 시작' }).isVisible() && !(await coach.getByText('하루 1~3개 미션').isVisible()) && !(await coach.getByText('왜 핵심인가요?').isVisible()), `높이 ${Math.round((await coach.boundingBox())?.height ?? 0)}px`);
   const kpiY = (await page.locator('#tut-kpi').boundingBox())?.y ?? -1;
   ok('14 대시보드: 첫 화면에 숫자 칸(화면 위로 지나가 있지 않게)', kpiY >= 0 && kpiY < 700, `${Math.round(kpiY)}px`);
-  await page.getByRole('button', { name: '더보기' }).click(); await sleep(500);
-  const menu = page.getByTestId('more-menu');
+  // PC 왼쪽 메뉴와 같은 순서 — 화면에 안 보이는 PC 메뉴(aside)의 주소 순서와 비교한다
+  const pcOrder = await page.evaluate(() => [...document.querySelectorAll('aside nav a[href^="/ax/"]')].map((a) => a.getAttribute('href')));
+  await page.getByTestId('mobile-all-button').click(); await sleep(500);
+  const menu = page.getByTestId('mobile-menu');
   const box = await menu.boundingBox();
-  ok('14 더보기: 메뉴판이 맨 위(시트 첫 화면)', !!box && box.y < 400);
-  ok('14 더보기: 아래 탭에 없는 메뉴만 · 업무함 숫자', (await menu.locator('[data-menu-tile]').count()) >= 8 && (await menu.locator('[data-menu-tile="/ax/dashboard"]').count()) === 0 && /\d+/.test(await menu.locator('[data-menu-tile="/ax/tasks"]').innerText()));
-  await menu.locator('[data-menu-tile="/ax/schedule"]').click(); await page.waitForURL(/\/ax\/schedule/); await sleep(500);
-  ok('14 더보기: 메뉴를 누르면 그 화면으로 · 시트 닫힘', /\/ax\/schedule/.test(page.url()) && (await page.getByTestId('more-menu').count()) === 0);
+  ok('14 전체 메뉴: 아래 탭 "전체" → 왼쪽에서 열림', !!box && box.x < 40, `x ${Math.round(box?.x ?? -1)}`);
+  const mOrder = await menu.locator('nav[aria-label="전체 메뉴"] a[href^="/ax/"]').evaluateAll((xs) => xs.map((a) => a.getAttribute('href')));
+  ok('14 전체 메뉴: PC 왼쪽 메뉴와 같은 항목 · 같은 순서', mOrder.length >= 8 && JSON.stringify(mOrder) === JSON.stringify(pcOrder.slice(0, mOrder.length)), `${mOrder.length}개`);
+  ok('14 전체 메뉴: 업무함 숫자 · 화면 설정 도구', /\d+/.test(await menu.locator('a[href="/ax/tasks"]').innerText()) && await menu.getByTestId('mobile-menu-tools').isVisible());
+  await menu.locator('a[href="/ax/schedule"]').click(); await page.waitForURL(/\/ax\/schedule/); await sleep(500);
+  ok('14 전체 메뉴: 메뉴를 누르면 그 화면으로 · 서랍 닫힘', /\/ax\/schedule/.test(page.url()) && (await page.getByTestId('mobile-menu').count()) === 0);
+  await page.getByTestId('mobile-menu-button').click(); await sleep(400);
+  ok('14 전체 메뉴: 위쪽 ☰ 버튼도 같은 서랍', await page.getByTestId('mobile-menu').isVisible());
+  await page.keyboard.press('Escape'); await sleep(300);
   ok('14 페이지 오류 없음 · 넘침 없음', page.errs.length === 0 && (await overflow(page)) <= 0, page.errs.slice(0, 2).join(' | '));
 }
 
@@ -1232,6 +1239,148 @@ const overflow = (page) => page.evaluate(() => document.documentElement.scrollWi
   ok('19 휴대폰 계약 카드: 종료일 · D-day · 갱신 준비', /종료 \d+월 \d+일/.test(txt) && /D-\d+/.test(txt) && txt.includes('갱신 준비'), txt);
   ok('19 휴대폰 가로 넘침 · 오류 없음', (await overflow(page)) <= 0 && page.errs.length === 0, `${await overflow(page)}px ${page.errs.slice(0, 2).join(' | ')}`);
   await page.context().close();
+}
+
+// ---------- 20) AI 버튼 — 실제로 작동하는 것(보라) · 설명만 여는 것(회색) (컨설턴트 PC → 휴대폰 · 대표 설정) ----------
+{
+  const MODE = '규칙 기반 · 외부 AI 미연결';
+  const page = await session('pc');
+  // 회신 초안 — 문의 유형별 실제 기록 → 답변 칸에 넣기(덮어쓰기는 묻는다) · 등록은 사람이
+  await go(page, '/ax/inquiries');
+  await page.getByTestId('ai-btn-inquiry-reply').click(); await sleep(300);
+  const rp = page.getByTestId('ai-result-inquiry-reply');
+  ok('20 AI 회신 초안: 결과 창 · 방식 표시', await rp.isVisible() && (await rp.getByTestId('ai-mode').innerText()).includes(MODE));
+  ok('20 AI 회신 초안: 근거 · 실제 문의 제목이 들어간 초안', (await rp.innerText()).includes('문의 유형') && /문의주신 ".+"/.test(await rp.getByTestId('ai-draft').innerText()));
+  const ta = page.locator('main textarea').last();
+  ok('20 AI 회신 초안: 누르기 전에는 답변 칸이 비어 있음(자동으로 안 넣음)', (await ta.inputValue()) === '');
+  await rp.getByTestId('ai-apply').click(); await sleep(300);
+  ok('20 AI 회신 초안: 답변 칸에 넣기 → 창 닫힘', (await ta.inputValue()).includes('문의주신') && (await page.getByTestId('ai-result-inquiry-reply').count()) === 0);
+  await ta.fill('직접 쓴 답변'); await page.getByTestId('ai-btn-inquiry-reply').click(); await sleep(200);
+  await page.getByTestId('ai-result-inquiry-reply').getByTestId('ai-apply').click(); await sleep(300);
+  const conf = page.getByRole('dialog').filter({ hasText: '답변 칸을 초안으로 바꿀까요?' });
+  ok('20 AI 회신 초안: 적어 둔 답변이 있으면 바꿀지 먼저 물음', await conf.isVisible());
+  await conf.getByRole('button', { name: '취소' }).click(); await sleep(200);
+  ok('20 AI 회신 초안: 취소하면 적어 둔 답변 그대로', (await ta.inputValue()) === '직접 쓴 답변');
+  await page.getByTestId('ai-result-inquiry-reply').getByLabel('AI 결과 닫기').click();
+
+  // 상담 정리 — 메모 → 요약 칸 (저장은 사람이)
+  await go(page, '/ax/consultations');
+  await page.getByRole('button', { name: '상담 기록 작성' }).first().click(); await sleep(400);
+  const dlg = page.getByRole('dialog').filter({ hasText: '상담 내용' });
+  await dlg.locator('textarea').first().fill('짧음');
+  await dlg.getByTestId('ai-btn-consult-digest').click(); await sleep(200);
+  ok('20 AI 상담 정리: 메모가 짧으면 지어내지 않고 부족하다고 안내', await dlg.getByTestId('ai-insufficient').isVisible());
+  await dlg.locator('textarea').first().fill('김 대표와 원가 구조 논의. 2세 승계를 3년 안에 준비하고 싶다고 함. 다음 주 화요일까지 절세 시뮬레이션을 보내드리기로 함. 최근 3년 재무제표와 주주명부를 보내주시기로 함.');
+  ok('20 AI 상담 정리: 메모를 고치면 낡은 결과는 닫힘', (await dlg.getByTestId('ai-result-consult-digest').count()) === 0);
+  await dlg.getByTestId('ai-btn-consult-digest').click(); await sleep(200);
+  const dp = dlg.getByTestId('ai-result-consult-digest');
+  ok('20 AI 상담 정리: 약속 · 자료 · 다음 Action 을 찾음 · 방식 표시', (await dp.innerText()).includes('우리가 약속한 것') && (await dp.innerText()).includes('최근 3년 재무제표') && (await dp.getByTestId('ai-mode').innerText()).includes(MODE));
+  await dp.getByTestId('ai-apply').click(); await sleep(300);
+  const nextVal = await dlg.getByPlaceholder('예: 제안서 송부 및 계약 협의').inputValue();
+  ok('20 AI 상담 정리: 요약 칸에 넣기 → 다음 Action · 필요 자료 채워짐', nextVal.includes('절세 시뮬레이션') && await dlg.locator('span.min-w-0', { hasText: '최근 3년 재무제표' }).first().isVisible());
+  ok('20 AI 상담 정리: 저장하면 함께 만들 것 미리 보기에도 반영', (await dlg.getByTestId('consult-followups').innerText()).includes('절세 시뮬레이션'));
+  await dlg.getByRole('button', { name: '취소' }).click(); await sleep(300);
+
+  // 상담 점검 — 정한 것이 업무 · 자료 요청으로 이어졌나
+  await page.locator('[data-testid=consult-list] li').first().getByRole('button', { name: '펼치기' }).click(); await sleep(200);
+  await page.getByTestId('ai-btn-consult-check').first().click(); await sleep(200);
+  const cp = page.getByTestId('ai-result-consult-check');
+  ok('20 AI 상담 점검: 결과 창 · 결론 한 줄 · 근거(상담일)', await cp.isVisible() && (await cp.getByTestId('ai-headline').innerText()).length > 10 && (await cp.innerText()).includes('상담일'));
+  if (await cp.getByTestId('ai-make-tasks').count()) {
+    await cp.getByTestId('ai-make-tasks').click(); await sleep(400);
+    ok('20 AI 상담 점검: 빠진 업무 만들기 → 버튼 사라짐(다시 만들지 않음)', (await page.getByTestId('ai-result-consult-check').getByTestId('ai-make-tasks').count()) === 0);
+  } else ok('20 AI 상담 점검: 빠진 업무 없음(만들 버튼 없음)', true);
+
+  // 후속관리 추천 — 기업 상세
+  await go(page, '/ax/clients/co_a');
+  await page.getByTestId('ai-btn-client-followup').click(); await sleep(300);
+  const fp = page.getByTestId('ai-result-client-followup');
+  ok('20 AI 후속관리 추천: 언제 연락할지 · 근거 · 묶음 문구', await fp.isVisible() && /연락/.test(await fp.getByTestId('ai-headline').innerText()) && (await fp.innerText()).includes('마지막 연락') && (await fp.getByTestId('ai-draft').inputValue()).startsWith('안녕하세요'));
+  ok('20 AI 후속관리 추천: 금액은 문구에 없음', !/[0-9,]+\s*원|₩/.test(await fp.getByTestId('ai-draft').inputValue()));
+
+  // 설명 버튼은 회색 · '설명' — 작동하는 AI 버튼과 구분
+  await go(page, '/ax/consultations');
+  const ins = page.getByTestId('ax-insight-consultations');
+  ok('20 설명 버튼: "AI · 자동화 설명"(작동 버튼과 다른 모양)', (await ins.innerText()).includes('설명') && !(await ins.innerText()).includes('적용') && !(await ins.evaluate((e) => e.classList.contains('ai-btn'))));
+  await go(page, '/ax/brief');
+  ok('20 AI 업무 브리핑: AI READY 대신 실제 방식 표시', (await page.locator('main [data-testid=ai-mode]').first().innerText()).includes(MODE) && (await page.getByText('AI READY', { exact: true }).count()) === 0);
+  ok('20 PC 페이지 오류 없음', page.errs.length === 0, page.errs.slice(0, 2).join(' | '));
+
+  // 휴대폰 — 결과 창이 화면 밖으로 넘치지 않음
+  const ph = await session('mobile');
+  await go(ph, '/ax/clients/co_a');
+  await ph.getByRole('button', { name: /건너뛰기/ }).first().click({ timeout: 800 }).catch(() => {});
+  await ph.getByTestId('ai-btn-client-followup').click(); await sleep(300);
+  ok('20 휴대폰 AI 후속관리 추천: 보이고 넘침 없음', await ph.getByTestId('ai-result-client-followup').isVisible() && (await overflow(ph)) <= 0);
+  await go(ph, '/ax/inquiries');
+  await ph.locator('main .divide-y button').first().click(); await sleep(300);
+  await ph.getByTestId('ai-btn-inquiry-reply').click(); await sleep(300);
+  ok('20 휴대폰 AI 회신 초안: 보이고 넘침 없음', await ph.getByTestId('ai-result-inquiry-reply').isVisible() && (await overflow(ph)) <= 0);
+  ok('20 휴대폰 페이지 오류 없음', ph.errs.length === 0, ph.errs.slice(0, 2).join(' | '));
+
+  // 대표 설정 — AI 상태는 버튼 목록에서
+  const ceo = await session('pc', ['ceo@kpjk.co.kr', 'kpjk2026!']);
+  await go(ceo, '/ax/settings');
+  const list = ceo.getByTestId('ai-status-list');
+  await list.scrollIntoViewIfNeeded();
+  ok('20 설정 AI 상태: 작동 중 5개 · 방식 표시', (await list.locator(':scope > div').count()) === 5 && (await list.innerText()).split(MODE).length - 1 === 5);
+  ok('20 설정 AI 상태: 외부 AI 미연결 · 외부로 안 보냄 안내', (await ceo.getByText('고객 자료를 외부로 보내지 않습니다', { exact: false }).count()) > 0);
+}
+
+// ---------- 21) 상단 시계 — 연월일 · 요일 · 시분초 (한국 시간) · 모든 폭 ----------
+{
+  const re = /\d{4}\.\d{2}\.\d{2} \([일월화수목금토]\)/;
+  const tm = /\d{2}:\d{2}:\d{2}/;
+  const visibleClock = (page) => page.evaluate(() => [...document.querySelectorAll('[data-testid=header-clock]')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden'; }).map((e) => e.innerText.replace(/\s+/g, ' ')));
+  for (const [kind, label] of [['pc', 'PC'], ['mobile', '휴대폰']]) {
+    const page = await session(kind);
+    await go(page, '/ax/dashboard');
+    await page.getByRole('button', { name: /건너뛰기/ }).first().click({ timeout: 800 }).catch(() => {});
+    const t1 = await visibleClock(page);
+    await sleep(1200);
+    const t2 = await visibleClock(page);
+    ok(`21 ${label} 내부 화면: 시계가 하나 보이고 날짜 · 요일 · 시분초`, t1.length === 1 && re.test(t1[0]) && tm.test(t1[0]), JSON.stringify(t1));
+    ok(`21 ${label} 내부 화면: 초가 흐름`, t1[0] !== t2[0]);
+    ok(`21 ${label} 머리줄 넘침 없음`, (await overflow(page)) <= 0);
+  }
+  const cctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await cctx.addInitScript(() => { try { localStorage.setItem('kpjk-test', '1'); } catch {} });
+  const cl = await cctx.newPage();
+  cl.errs = [];
+  cl.on('pageerror', (e) => cl.errs.push(String(e)));
+  await cl.route('**/*', (r) => (r.request().url().startsWith(B) ? r.continue() : r.abort()));
+  await cl.goto(B + '/login', { waitUntil: 'networkidle' });
+  await cl.getByLabel('아이디 (이메일)').fill('ceo@a-precision.demo');
+  await cl.locator('input[type=password]').first().fill('client2026!');
+  await cl.getByRole('button', { name: '로그인' }).click();
+  await cl.waitForURL(/\/portal/); await sleep(1200);
+  await cl.getByRole('button', { name: /건너뛰기/ }).first().click({ timeout: 800 }).catch(() => {});
+  await cl.getByLabel(/튜토리얼 닫기|이용 안내 닫기/).click({ timeout: 800 }).catch(() => {});
+  const c1 = await visibleClock(cl);
+  ok('21 고객 휴대폰: 시계 · 날짜 · 요일 · 시분초', c1.length === 1 && re.test(c1[0]) && tm.test(c1[0]), JSON.stringify(c1));
+  await cl.getByTestId('portal-menu-button').click(); await sleep(400);
+  const pm = cl.getByTestId('portal-menu');
+  ok('21 고객 휴대폰: ☰ 전체 메뉴(왼쪽 서랍)', await pm.isVisible() && ((await pm.boundingBox())?.x ?? 99) < 40);
+  ok('21 고객 화면 오류 없음 · 넘침 없음', cl.errs.length === 0 && (await overflow(cl)) <= 0, cl.errs.slice(0, 2).join(' | '));
+  await cctx.close();
+  // 고객 화면 PC — 머리줄 폭이 1480px 로 고정이라 넓은 화면에서도 메뉴 줄이 꽉 찬다. 글자를 키워도 넘치지 않아야 한다
+  const pctx = await browser.newContext({ viewport: { width: 1536, height: 900 } });
+  await pctx.addInitScript(() => { try { localStorage.setItem('kpjk-test', '1'); } catch {} });
+  const pc = await pctx.newPage();
+  await pc.route('**/*', (r) => (r.request().url().startsWith(B) ? r.continue() : r.abort()));
+  await pc.goto(B + '/login', { waitUntil: 'networkidle' });
+  await pc.getByLabel('아이디 (이메일)').fill('ceo@a-precision.demo');
+  await pc.locator('input[type=password]').first().fill('client2026!');
+  await pc.getByRole('button', { name: '로그인' }).click();
+  await pc.waitForURL(/\/portal/); await sleep(1200);
+  const rows = [];
+  for (const f of ['s', 'm', 'l', 'xl']) {
+    await pc.evaluate((f) => document.documentElement.setAttribute('data-font', f), f); await sleep(300);
+    const c = await visibleClock(pc);
+    rows.push(`${f}:${c.length}/${await overflow(pc)}/${await pc.getByTestId('portal-menu-button').isVisible() ? '☰' : '메뉴'}`);
+  }
+  ok('21 고객 PC 1536px: 글자 4단계 모두 시계 1개 · 넘침 없음 (큰 글씨는 ☰ 메뉴)', rows.every((r) => /:1\/0\//.test(r)) && rows[0].endsWith('메뉴') && rows[3].endsWith('☰'), rows.join(' '));
+  await pctx.close();
 }
 
 // ---------- 첫 로그인 안내(튜토리얼) — 휴대폰에서 화면이 끝까지 내려가지 않게 ----------

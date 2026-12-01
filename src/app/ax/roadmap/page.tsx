@@ -225,7 +225,7 @@ export default function RoadmapPage() {
             </button>
           ))}
         </div>
-        <p className="mt-3 text-[0.78rem] text-ink-3">각 화면 오른쪽 위의 <b>AI · 자동화 적용</b> 버튼에서도 같은 설명을 볼 수 있습니다. 기술 기획의도는 <Link href="/ax/why" className="underline">Why AX</Link>에 있습니다.</p>
+        <p className="mt-3 text-[0.78rem] text-ink-3">각 화면 오른쪽 위의 <b>AI · 자동화 설명</b> 버튼에서도 같은 설명을 볼 수 있습니다. 기술 기획의도는 <Link href="/ax/why" className="underline">Why AX</Link>에 있습니다.</p>
       </Card>
       {topic && <AxInsightModal topic={topic} open onClose={() => setTopic(null)} />}
     </div>

@@ -4,7 +4,7 @@ import { Icon3D, PORTAL_ICON } from "@/components/domain/portal/Icon3D";
 import { type ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, Briefcase, CalendarDays, Eye, FileCheck2, FolderUp, HelpCircle, Home, LayoutDashboard, LogOut, MessageSquare, Sparkles, UserRound, ChevronRight, Megaphone, Building2, Footprints } from "lucide-react";
+import { Bell, Briefcase, CalendarDays, Eye, FileCheck2, FolderUp, HelpCircle, Home, LayoutDashboard, LogOut, Menu, MessageSquare, Sparkles, UserRound, ChevronRight, Megaphone, Building2, Footprints } from "lucide-react";
 import { useStore, useCurrentUser, usePortalCompanyId } from "@/lib/store";
 import { useUi } from "@/lib/ui-store";
 import { useIsMobile, useIsPreviewFrame } from "@/lib/hooks";
@@ -18,7 +18,8 @@ import { ServerBanner } from "./ServerBanner";
 import { ReLoginDialog } from "./ReLoginDialog";
 import { LivePopups } from "./LivePopups";
 import { PasswordNudge } from "@/components/domain/MyPassword";
-import { Modal } from "@/components/ui/overlay";
+import { Drawer, Modal } from "@/components/ui/overlay";
+import { LiveClock } from "./LiveClock";
 import { Avatar, PageSkeleton, cx } from "@/components/ui/ui";
 import { AiReadyModal, DraftModal } from "@/components/ai/AiModals";
 
@@ -123,6 +124,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
   const isInternal = session && session.role !== "client";
   const ready = hydrated && session && company;
   const btn = "pressable flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-[0.82rem] font-semibold text-ink-2 hover:bg-surface-2";
+  const [allMenu, setAllMenu] = useState(false);
 
   return (
     <div className="portal-ui min-h-screen bg-canvas">
@@ -138,12 +140,17 @@ export function PortalShell({ children }: { children: ReactNode }) {
         {/* 글자 크기를 키우면 이 줄의 모든 요소가 같이 넓어진다. 줄일 수 있는 것(로고 문구·메뉴)은
             줄어들게 하고, 줄이면 안 되는 것(알림·계정)에만 shrink-0을 준다. */}
         <div className="mx-auto flex h-[var(--header-h)] max-w-[1480px] items-center gap-2 px-4 md:gap-3 md:px-6">
+          {/* 휴대폰 · 태블릿: 왼쪽 위 '전체' 메뉴 — 모든 메뉴를 왼쪽 서랍으로(기준서 v5.2 §4) */}
+          <button type="button" onClick={() => setAllMenu(true)} aria-label="전체 메뉴 열기" data-testid="portal-menu-button"
+            className="portal-menu-btn pressable -ml-1.5 flex h-10 w-9 shrink-0 items-center justify-center rounded-lg hover:bg-surface-2 lg:hidden">
+            <Menu size={22} />
+          </button>
           <Link href="/portal" className="flex min-w-0 items-center gap-2.5">
             <span className="hdr-logo flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-shell text-[0.65rem] font-black text-white">KPJK</span>
             <span className="truncate text-[1rem] font-bold"><span className="hidden 2xl:inline">KPJK </span>성장 플랫폼</span>
           </Link>
           {/* 메뉴가 잘려 보이면 안 된다 — 아주 넓은 화면(2xl)에서 9개, 넓은 화면(xl)에서 8개, 그보다 좁으면 앞의 6개(나머지는 홈 카드·내 정보에서) */}
-          <nav className="ml-1 hidden shrink-0 items-center gap-0.5 lg:flex" data-testid="portal-nav">
+          <nav className="portal-nav-inline ml-1 hidden shrink-0 items-center gap-0.5 lg:flex" data-testid="portal-nav">
             {NAV.slice(0, 9).map((n, i) => (
               <Link key={n.href} href={n.href} aria-current={isActive(pathname, n.href) ? "page" : undefined} className={cx("pressable lift whitespace-nowrap rounded-full px-3 py-2 text-[0.85rem] font-semibold transition-colors", i >= 6 && i < 8 && "hidden xl:block", i >= 8 && "hidden 2xl:block", isActive(pathname, n.href) ? "bg-soft text-accent" : "text-ink-2 hover:bg-surface-2 hover:text-ink")}>
                 {n.label}
@@ -151,6 +158,10 @@ export function PortalShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="flex-1" />
+          {/* 날짜·요일·시분초 — 늘 보인다(기준서 v5.2 §3). 머리줄 안에는 메뉴가 없는 430~1023px 에서만.
+              PC(1024px~)는 메뉴가 머리줄을 채우고 머리줄 폭도 1480px 로 고정이라 자리가 없다 → 아래 얇은 줄.
+              좁은 휴대폰 · 큰 글씨도 아래 둘째 줄 */}
+          <span className="hdr-optional hidden shrink-0 min-[430px]:flex lg:hidden"><LiveClock compact /></span>
           {/* 고객 화면에서도 글자 크기는 바로 바꿀 수 있어야 한다 — 대표님들 연령대가 넓다. */}
           <FontScaleStepper className="hdr-fs mr-1 shrink-0" />
           <div className="hidden shrink-0 items-center gap-1 lg:flex">
@@ -175,7 +186,48 @@ export function PortalShell({ children }: { children: ReactNode }) {
             </button>
           )}
         </div>
+        <div className="hdr-clock-row mx-auto max-w-[1480px] items-center justify-end px-4 md:px-6"><LiveClock bar /></div>
+        {/* PC(1024px~): 메뉴 줄 아래 얇은 시계 줄 (큰 글씨에서는 위 줄이 대신 보이므로 hdr-optional 로 숨긴다) */}
+        <div className="portal-clock-lg hdr-optional mx-auto hidden h-6 max-w-[1480px] items-center justify-end px-4 md:px-6 lg:flex"><LiveClock bar /></div>
       </header>
+      <Drawer open={allMenu} onClose={() => setAllMenu(false)} side="left" width="max-w-[21rem]" title={<span className="flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-shell text-[0.6rem] font-black text-white">KPJK</span>성장 플랫폼</span>}>
+        <div data-testid="portal-menu" className="-mt-1">
+          <div className="mb-3 flex items-center gap-3">
+            <Avatar name={isInternal ? company?.contactName ?? "K" : user?.name ?? "K"} />
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className="truncate font-bold">{company?.name}</div>
+              <div className="truncate text-[0.75rem] text-ink-3">{isInternal ? company?.contactName : user?.name} {isInternal ? company?.contactTitle : user?.title}</div>
+            </div>
+          </div>
+          <nav aria-label="전체 메뉴" className="space-y-0.5">
+            {NAV.map((n) => {
+              const on = isActive(pathname, n.href);
+              return (
+                <Link key={n.href} href={n.href} onClick={() => setAllMenu(false)} aria-current={on ? "page" : undefined}
+                  className={cx("pressable flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-[0.95rem]", on ? "bg-soft font-bold text-accent" : "font-semibold text-ink-2 hover:bg-surface-2")}>
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center">{n.icon}</span>
+                  <span className="flex-1">{n.label}</span>
+                  {n.href === "/portal/documents" && docsOpen > 0 && <span className="tnum rounded-full bg-error px-1.5 text-[0.72rem] font-bold text-white">{docsOpen}</span>}
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3">
+            <DevicePreviewButton className="pressable flex min-h-11 items-center gap-2 rounded-xl border border-line px-3 py-2 text-[0.85rem] font-semibold text-ink-2 hover:bg-surface-2" />
+            {!inFrame && (
+              <button type="button" onClick={() => { setAllMenu(false); openTutorial("portal"); }} className="pressable flex min-h-11 items-center gap-2 rounded-xl border border-line px-3 py-2 text-[0.85rem] font-semibold text-ink-2 hover:bg-surface-2">
+                <HelpCircle size={17} /> 이용 안내
+              </button>
+            )}
+          </div>
+          {!isInternal && (
+            <button type="button" onClick={() => { setAllMenu(false); logout(); router.push("/login"); }}
+              className="pressable mt-3 flex w-full items-center gap-2.5 rounded-lg border border-line px-3 py-2.5 text-[0.9rem] font-semibold text-ink-2 hover:bg-surface-2">
+              <LogOut size={17} className="text-ink-3" /> 로그아웃
+            </button>
+          )}
+        </div>
+      </Drawer>
       <main className={cx("mx-auto w-full max-w-[1480px] px-4 py-5 md:px-6 md:py-8", isMobile && "pb-24")}>
           <ServerBanner audience="client" />
           <ReLoginDialog />

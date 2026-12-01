@@ -3,11 +3,13 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { MessageSquare, Send, Sparkles, CheckCircle2 } from "lucide-react";
+import { MessageSquare, Send, CheckCircle2 } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { useUi } from "@/lib/ui-store";
 import { fmtDateTime, fmtRelative } from "@/lib/format";
-import { Badge, Button, Card, EmptyState, PageHeader, SegmentedControl, Textarea, Avatar, cx, AiReadyBadge } from "@/components/ui/ui";
+import { inquiryReply } from "@/lib/ai-engines";
+import { Badge, Button, Card, EmptyState, PageHeader, SegmentedControl, Textarea, Avatar, cx } from "@/components/ui/ui";
+import { Confirm } from "@/components/ui/overlay";
+import { AiActionButton, AiResultPanel } from "@/components/ai/AiAction";
 import { InquiryStatusBadge } from "@/components/domain/domain";
 import { useIsMobile } from "@/lib/hooks";
 
@@ -17,12 +19,15 @@ export function InquiryConsole({ embedded }: { embedded?: boolean }) {
   const reply = useStore((s) => s.replyInquiry);
   const closeIq = useStore((s) => s.closeInquiry);
   const toast = useStore((s) => s.toast);
-  const openAi = useUi((s) => s.openAi);
+  const logAi = useStore((s) => s.logAiAction);
   const isMobile = useIsMobile();
   const focus = params.get("focus");
   const [filter, setFilter] = useState<"open" | "answered" | "all">(focus ? "all" : "open");
   const [selState, setSel] = useState<string | null>(focus);
   const [text, setText] = useState("");
+  // AI 회신 초안 — 어느 문의에 대한 결과인지 함께 기억한다(다른 문의를 고르면 자동으로 닫힌다)
+  const [aiFor, setAiFor] = useState<string | null>(null);
+  const [confirmOverwrite, setConfirmOverwrite] = useState(false);
   const me = st.session?.role === "consultant" ? st.session.userId : undefined;
 
   const list = useMemo(() => st.inquiries.filter((i) => !me || i.assigneeId === me).filter((i) => filter === "all" ? true : filter === "open" ? i.status === "open" : i.status !== "open").sort((a, b) => (a.status === "open" ? 0 : 1) - (b.status === "open" ? 0 : 1) || b.createdAt.localeCompare(a.createdAt)), [st.inquiries, me, filter]);
@@ -38,12 +43,26 @@ export function InquiryConsole({ embedded }: { embedded?: boolean }) {
     toast("답변이 등록되었습니다. 고객 Portal에 반영되고 알림이 전송되었습니다.");
     setText("");
   };
-  const suggest = () => {
-    if (!cur) return;
-    const consultant = st.users.find((u) => u.id === cur.assigneeId);
-    const p = st.projects.find((x) => x.id === cur.projectId);
-    const next = st.schedules.filter((s) => s.projectId === cur.projectId && s.start >= new Date().toISOString()).sort((a, b) => a.start.localeCompare(b.start))[0];
-    setText(`안녕하세요 ${curCompany?.contactName}님, KPJK ${consultant?.name}입니다.\n\n문의주신 "${cur.title}" 관련하여 안내드립니다.\n\n${p ? `현재 ${p.name}은(는) ` : ""}${next ? `${fmtDateTime(next.start)} ${next.title} 일정이 예정되어 있으며, ` : ""}세부 내용은 고객 포털 [내 프로젝트]에서도 확인하실 수 있습니다.\n\n추가로 궁금한 점이 있으시면 언제든 말씀해 주세요.\n감사합니다.`);
+  const aiReply = useMemo(() => {
+    if (!cur || aiFor !== cur.id) return null;
+    return inquiryReply({
+      now: new Date(),
+      inquiry: cur,
+      company: { name: curCompany?.name ?? "", contactName: curCompany?.contactName ?? "" },
+      consultantName: st.users.find((u) => u.id === cur.assigneeId)?.name ?? "담당자",
+      project: st.projects.find((p) => p.id === cur.projectId),
+      docRequests: st.docRequests.filter((d) => d.companyId === cur.companyId && (!cur.projectId || !d.projectId || d.projectId === cur.projectId)),
+      schedules: st.schedules.filter((x) => x.companyId === cur.companyId && (!cur.projectId || !x.projectId || x.projectId === cur.projectId)),
+      results: st.results.filter((r) => r.companyId === cur.companyId && (!cur.projectId || r.projectId === cur.projectId)).sort((a, b) => b.sharedAt.localeCompare(a.sharedAt)),
+    });
+  }, [cur, aiFor, curCompany, st.users, st.projects, st.docRequests, st.schedules, st.results]);
+  const applyReply = () => {
+    if (!cur || !aiReply) return;
+    setText(aiReply.draft);
+    setConfirmOverwrite(false);
+    setAiFor(null);
+    logAi("AI 회신 초안 — 답변 칸에 넣기", { companyId: cur.companyId, kind: "ai_inquiry_reply" }, st.session?.userId ?? "u_admin");
+    toast("답변 칸에 초안을 넣었습니다. 고친 뒤 '답변 등록'을 눌러야 고객에게 갑니다.");
   };
 
   const listPane = (
@@ -93,9 +112,21 @@ export function InquiryConsole({ embedded }: { embedded?: boolean }) {
       </div>
       {cur.status !== "closed" && (
         <div className="border-t border-line pt-4">
-          <div className="mb-2 flex items-center justify-between"><span className="text-[0.85rem] font-semibold text-ink-2">답변 작성</span><div className="flex items-center gap-2"><button onClick={suggest} className="pressable flex items-center gap-1 rounded-md border border-line-2 px-2 py-1 text-[0.75rem] font-bold text-ink-2 hover:bg-surface-2"><Sparkles size={12} className="text-accent" /> 초안 제안</button><AiReadyBadge onClick={() => openAi({ title: "커뮤니케이션 초안 — AI 적용 설명", key: "draft" })} /></div></div>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><span className="text-[0.85rem] font-semibold text-ink-2">답변 작성</span><AiActionButton action="inquiry-reply" pressed={!!aiReply} onClick={() => setAiFor(aiReply ? null : cur.id)} /></div>
+          {aiReply && (
+            <AiResultPanel
+              action="inquiry-reply"
+              result={aiReply}
+              onClose={() => setAiFor(null)}
+              className="mb-2"
+              actions={<Button size="sm" variant="accent" data-testid="ai-apply" onClick={() => (text.trim() ? setConfirmOverwrite(true) : applyReply())}>답변 칸에 넣기</Button>}
+            >
+              <pre data-testid="ai-draft" className="mt-2.5 max-h-60 overflow-y-auto whitespace-pre-wrap rounded-lg border border-line bg-surface px-3 py-2 font-sans text-[0.85rem] text-ink-2">{aiReply.draft}</pre>
+            </AiResultPanel>
+          )}
           <Textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="고객에게 전달할 답변을 작성하세요. 등록 즉시 고객 Portal에 반영됩니다." />
           <div className="mt-2 flex justify-end"><Button variant="accent" icon={<Send size={15} />} onClick={send} disabled={!text.trim()}>답변 등록</Button></div>
+          <Confirm open={confirmOverwrite} onClose={() => setConfirmOverwrite(false)} onConfirm={applyReply} title="답변 칸을 초안으로 바꿀까요?" desc="지금 적어 둔 답변은 지워지고 AI 회신 초안으로 바뀝니다." confirmText="바꾸기" />
         </div>
       )}
     </Card>

@@ -6,9 +6,9 @@ import { useSearchParams } from "next/navigation";
 import { ChevronDown, ClipboardList, Plus, Receipt, ShieldCheck, Sparkles, Pencil } from "lucide-react";
 import { useStore, quoteNet } from "@/lib/store";
 import { AxInsightButton } from "@/components/ai/AxInsight";
-import { useUi } from "@/lib/ui-store";
+import { ConsultCheckRow } from "@/components/ai/ConsultCheck";
 import { fmtDate, fmtDateTime, fmtWon } from "@/lib/format";
-import { AiReadyBadge, Badge, Button, Card, PageHeader, SegmentedControl, Tabs, EmptyState, cx } from "@/components/ui/ui";
+import { Badge, Button, Card, PageHeader, SegmentedControl, Tabs, EmptyState, cx } from "@/components/ui/ui";
 import { SearchBox } from "@/components/domain/domain";
 import { NewConsultationModal } from "@/components/domain/ConsultationModal";
 import { ContractModal, useMay } from "@/components/domain/EntityModals";
@@ -24,7 +24,6 @@ const CS_TYPES: Consultation["type"][] = ["초기상담", "후속상담", "정�
  */
 function ConsultList({ consultations, onNew, onEdit }: { consultations: Consultation[]; onNew: () => void; onEdit?: (id: string) => void }) {
   const st = useStore();
-  const openAi = useUi((s) => s.openAi);
   const [q, setQ] = useState("");
   const [type, setType] = useState<"all" | Consultation["type"]>("all");
   const [open, setOpen] = useState<Set<string>>(() => new Set());
@@ -80,9 +79,8 @@ function ConsultList({ consultations, onNew, onEdit }: { consultations: Consulta
                           <div key={t}><div className="mb-1 font-bold">{t}</div><ul className="list-disc pl-4 text-ink-2">{xs.map((x) => <li key={x}>{x}</li>)}</ul></div>
                         ))}
                       </div>
-                      <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <Link href={`/ax/clients/${cs.companyId}`} className="link-more">기업 상세 →</Link>
-                        <AiReadyBadge label="AI 요약" onClick={() => openAi({ title: "상담 요약 — AI 적용 설명", key: "consult" })} />
+                      <div className="mt-2">
+                        <ConsultCheckRow cs={cs} leading={<Link href={`/ax/clients/${cs.companyId}`} className="link-more mr-1">기업 상세 →</Link>} />
                       </div>
                     </div>
                   )}

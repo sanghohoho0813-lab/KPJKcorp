@@ -38,7 +38,8 @@ export function ContactLine({ status, className, icon3d }: { status: ContactStat
   // 좁은 화면에서는 덩어리째 줄을 바꾼다 — 글자 중간에서 끊기지 않게
   return (
     <span className={cx("inline-flex flex-wrap items-center gap-x-1.5", status.due ? "font-semibold text-error" : "text-ink-2", className)} data-testid="contact-line">
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">{icon3d ? <Icon3D name="ax-phone" size="1.35rem" /> : <PhoneCall size={14} className={status.due ? "text-error" : "text-ink-3"} />}{status.due ? `연락 ${status.days}일 없음` : `마지막 연락 ${when}`}</span>
+      {/* 아이콘 + 첫 덩어리 — 360px · 큰 글씨에서는 이 덩어리도 화면보다 넓어진다. 그때만 낱말 사이에서 줄을 바꾼다(글자 중간은 안 끊음) */}
+      <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">{icon3d ? <Icon3D name="ax-phone" size="1.35rem" className="shrink-0" /> : <PhoneCall size={14} className={cx("shrink-0", status.due ? "text-error" : "text-ink-3")} />}<span className="min-w-0 break-keep">{status.due ? `연락 ${status.days}일 없음` : `마지막 연락 ${when}`}</span></span>
       <span className={cx("whitespace-nowrap", status.due ? "font-medium" : "text-ink-3")}>· {status.last.how}</span>
       <span className={cx("whitespace-nowrap", status.due ? "font-medium" : "text-ink-3")}>· {tail}</span>
     </span>

@@ -198,9 +198,11 @@ await rec.shot(page, 't7-inquiry', async () => {
   await sleep(700);
   await mouse.over(page.getByText(/결과보고 일정이 언제쯤/).last(), 600);
   await sleep(700);
-  await mouse.click(page.getByRole('button', { name: /초안 제안/ }).first(), { ms: 650 });
+  await mouse.click(page.getByTestId('ai-btn-inquiry-reply').first(), { ms: 650 });
   await sleep(500);
-  await cap(page, '⑦ 고객 문의', '<b>초안 제안</b>으로 시작해 다듬고, 등록하면 고객에게 전달됩니다');
+  await mouse.click(page.getByTestId('ai-apply').first(), { ms: 600 });
+  await sleep(500);
+  await cap(page, '⑦ 고객 문의', '<b>AI 회신 초안</b>으로 시작해 다듬고, 등록하면 고객에게 전달됩니다');
   await sleep(1500);
   await mouse.click(page.getByRole('button', { name: '답변 등록' }), { ms: 600 });
   await sleep(700);

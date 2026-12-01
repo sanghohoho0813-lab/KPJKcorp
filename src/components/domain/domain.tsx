@@ -110,7 +110,7 @@ export function BriefList({ items, limit, compact, emptyText }: { items: BriefIt
       {list.map((it) => {
         const expanded = open === it.id;
         return (
-          <div key={it.id} className={cx("card overflow-hidden transition-colors", it.priority === "urgent" ? "border-l-4 border-l-error" : "border-l-4 border-l-line-2")}>
+          <div key={it.id} className={cx("card overflow-hidden transition-colors", it.priority === "urgent" && "border-error/45")}>
             <div className="flex items-start gap-3 px-4 py-3">
               <span className={cx("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", it.priority === "urgent" ? "bg-error-bg text-error" : "bg-surface-2 text-ink-2")}>{KIND_ICON[it.kind]}</span>
               <div className="min-w-0 flex-1">
@@ -281,7 +281,7 @@ export function ActivityFeed({ items, limit, showCompany, byDate }: { items: Act
     <div className="space-y-4" data-testid="activity-by-date">
       {groupByDate(list, (a) => a.at).map((g) => (
         <section key={g.key} data-activity-day={g.key}>
-          <h3 className="z-[1] -mx-1 md:sticky md:top-[var(--header-h,4rem)] mb-2 flex items-baseline gap-2 bg-surface/95 px-1 py-1 text-[0.8rem] font-bold text-ink-2 backdrop-blur">
+          <h3 className="z-[1] -mx-1 md:sticky md:top-[calc(var(--header-h,4rem)+var(--clock-row-h,0px))] mb-2 flex items-baseline gap-2 bg-surface/95 px-1 py-1 text-[0.8rem] font-bold text-ink-2 backdrop-blur">
             {g.label}<span className="font-normal text-ink-3">{g.items.length}건</span>
           </h3>
           <ol className="relative space-y-0 border-l border-line pl-5">{g.items.map(row)}</ol>

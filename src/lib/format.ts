@@ -64,8 +64,25 @@ export function fmtFull(d: Date) {
   }).format(d);
 }
 
+/** 한국 시간(Asia/Seoul) 조각 — 기기 시간대와 상관없이 머리줄 시계는 한국 기준(기준서 v5.2 §3). 자정은 24:00 이 아니라 00:00(h23) */
+const KST_PARTS = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit", weekday: "short",
+  hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+});
+const WEEKDAY_KO: Record<string, string> = { Sun: "일", Mon: "월", Tue: "화", Wed: "수", Thu: "목", Fri: "금", Sat: "토" };
+export function kstParts(d: Date) {
+  const get = (t: Intl.DateTimeFormatPartTypes) => KST_PARTS.formatToParts(d).find((p) => p.type === t)?.value ?? "";
+  return { y: get("year"), m: get("month"), d: get("day"), w: WEEKDAY_KO[get("weekday")] ?? "", hh: get("hour"), mm: get("minute"), ss: get("second") };
+}
+/** 머리줄 날짜 — 2026.12.01 (화) */
+export function fmtHeaderDate(d: Date) {
+  const p = kstParts(d);
+  return `${p.y}.${p.m}.${p.d} (${p.w})`;
+}
+
 export function fmtClock(d: Date) {
-  return new Intl.DateTimeFormat("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(d);
+  const p = kstParts(d);
+  return `${p.hh}:${p.mm}:${p.ss}`;
 }
 
 export function fmtCompact(d: Date) {

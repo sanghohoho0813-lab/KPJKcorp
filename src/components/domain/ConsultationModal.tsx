@@ -9,6 +9,8 @@ import { defaultPicked, followItems, type FollowItem } from "@/lib/consult-follo
 import { Button, Field, Input, Select, Textarea, cx } from "@/components/ui/ui";
 import { Confirm, Modal } from "@/components/ui/overlay";
 import { can } from "@/lib/permissions";
+import { consultDigest, mergeSummary, type ConsultDigest } from "@/lib/ai-engines";
+import { AiActionButton, AiResultPanel } from "@/components/ai/AiAction";
 
 function localDateTimeInput(d: Date) {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -73,6 +75,7 @@ function ConsultationModalInner({ open, onClose, companyId, projectId, consultat
   const update = useStore((s) => s.updateConsultation);
   const remove = useStore((s) => s.deleteConsultation);
   const toast = useStore((s) => s.toast);
+  const logAi = useStore((s) => s.logAiAction);
   const me = st.session?.userId ?? "u_admin";
   const editing = st.consultations.find((x) => x.id === consultationId);
 
@@ -88,6 +91,8 @@ function ConsultationModalInner({ open, onClose, companyId, projectId, consultat
   const [documents, setDocuments] = useState<string[]>(editing?.summary.documents ?? []);
   const [nextAction, setNextAction] = useState(editing?.summary.nextAction ?? "");
   const [confirmDel, setConfirmDel] = useState(false);
+  // AI 상담 정리 결과 — 메모를 고치면 결과가 낡으므로 지운다
+  const [digest, setDigest] = useState<ConsultDigest | null>(null);
   // 저장하면 함께 만들 것 — 체크를 바꾼 항목만 기억한다 (나머지는 기본값: 업무 켬 · 자료 요청 끔)
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [taskDue, setTaskDue] = useState(() => localDateInput(addDays(new Date(), 3)));
@@ -100,6 +105,15 @@ function ConsultationModalInner({ open, onClose, companyId, projectId, consultat
   const isPicked = (it: FollowItem) => !it.done && (picked[it.key] ?? defaultPicked(it));
   const chosen = items.filter(isPicked);
   const mayDoc = can(st.session?.role, "doc.request");
+
+  const applyDigest = () => {
+    if (!digest) return;
+    const m = mergeSummary({ core, requirements, promises, documents, nextAction }, digest.summary);
+    setCore(m.core); setRequirements(m.requirements); setPromises(m.promises); setDocuments(m.documents); setNextAction(m.nextAction);
+    logAi("AI 상담 정리 — 요약 칸에 넣기", { companyId: cid, kind: "ai_consult_digest" }, me);
+    toast(m.added ? `요약 칸에 ${m.added}줄을 넣었습니다. 저장 전에 확인해 주세요.` : "요약 칸에 같은 내용이 이미 있습니다.");
+    setDigest(null);
+  };
 
   const reset = () => {
     setNotes(""); setCore([]); setRequirements([]); setPromises([]); setDocuments([]); setNextAction("");
@@ -175,8 +189,20 @@ function ConsultationModalInner({ open, onClose, companyId, projectId, consultat
 
       <div className="mt-4">
         <Field label="상담 내용" hint="들은 그대로 편하게 적으세요. 아래 요약은 나중에 찾기 위한 항목입니다.">
-          <Textarea rows={5} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="예: 김민석 대표와 원가구조 논의. 2세 승계를 3년 내 준비 중이며…" />
+          <Textarea rows={5} value={notes} onChange={(e) => { setNotes(e.target.value); if (digest) setDigest(null); }} placeholder="예: 김민석 대표와 원가구조 논의. 2세 승계를 3년 내 준비 중이며…" />
         </Field>
+        <div className="mt-2 flex justify-end">
+          <AiActionButton action="consult-digest" pressed={!!digest} onClick={() => setDigest(digest ? null : consultDigest(notes))} />
+        </div>
+        {digest && (
+          <AiResultPanel
+            action="consult-digest"
+            result={digest}
+            onClose={() => setDigest(null)}
+            className="mt-2"
+            actions={<Button size="sm" variant="accent" onClick={applyDigest} data-testid="ai-apply">요약 칸에 넣기</Button>}
+          />
+        )}
       </div>
 
       <div className="mt-4 space-y-4 rounded-xl border border-line p-4">

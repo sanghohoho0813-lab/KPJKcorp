@@ -119,7 +119,7 @@ export default function PrintBaselinePage() {
       {res.recentPainExample && (
         <section className="mt-4">
           <h2 className="text-[1rem] font-bold">{pains.length > 0 ? "3" : "2"}. 실제 불편 사례</h2>
-          <blockquote className="mt-2 whitespace-pre-line border-l-2 border-ink-3 pl-3 text-[0.85rem] leading-relaxed text-ink-2">
+          <blockquote className="mt-2 whitespace-pre-line rounded-md border border-line bg-surface-2 px-3 py-2 text-[0.85rem] leading-relaxed text-ink-2">
             {res.recentPainExample}
           </blockquote>
         </section>

@@ -54,10 +54,10 @@ import { ReLoginDialog } from "./ReLoginDialog";
 import { LivePopups, UnreadTitle } from "./LivePopups";
 import { PasswordNudge } from "@/components/domain/MyPassword";
 import { DraftDock } from "./DraftDock";
-import { Modal, Sheet, Confirm, Drawer } from "@/components/ui/overlay";
+import { Modal, Confirm, Drawer } from "@/components/ui/overlay";
 import { ConnectionStatus } from "./ConnectionStatus";
 import { Icon3D, type Icon3DName } from "@/components/domain/portal/Icon3D";
-import { Avatar, Badge, Button, DemoBadge, PageSkeleton, cx } from "@/components/ui/ui";
+import { Avatar, Button, DemoBadge, PageSkeleton, cx } from "@/components/ui/ui";
 
 interface NavItem {
   href: string;
@@ -147,29 +147,6 @@ const NAV_UTILITY: NavItem[] = [
   { href: "/ax/supplement", label: "보완 설명 영상", short: "보완 설명", icon: <Clapperboard size={18} />, hint: "실사 이후 대표 보완 설명 · 2분 50초", id: "nav-supplement" },
   { href: "/ax/settings", label: "설정", icon: <Settings size={18} />, id: "tut-nav-settings" },
 ];
-
-/** 휴대폰 더보기 — 앱 첫 화면처럼 메뉴 그림 칸. 그룹 색 아이콘 + 짧은 이름 + 숫자 */
-function MenuTile({ item, color, onClick }: { item: NavItem; color: string; onClick: () => void }) {
-  const pathname = usePathname();
-  const role = useStore((s) => s.session?.role);
-  const badgeCount = useNavBadge(item.badge);
-  if (item.perm && !can(role, item.perm)) return null;
-  const active = pathname === item.href || pathname.startsWith(item.href + "/");
-  return (
-    <Link href={item.href} onClick={onClick} aria-current={active ? "page" : undefined} data-menu-tile={item.href}
-      className={cx("pressable flex flex-col items-center gap-1.5 rounded-xl px-1 py-2 text-center", active ? "bg-surface-2" : "hover:bg-surface-2")}>
-      <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl" style={{ color, background: `color-mix(in srgb, ${color} 13%, transparent)` }}>
-        {item.icon}
-        {badgeCount > 0 && <span className={cx("tnum absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[0.66rem] font-bold ring-2 ring-surface", item.badge === "approvals" ? "bg-accent text-accent-ink" : "bg-error text-white")}>{badgeCount}</span>}
-      </span>
-      <span className="line-clamp-2 text-[0.74rem] font-semibold leading-tight text-ink-2">{navLabel(item, role)}</span>
-    </Link>
-  );
-}
-
-/** 아래 탭에 이미 있는 메뉴 — 더보기 메뉴판에서는 뺀다 */
-const BOTTOM_TABS = ["/ax/dashboard", "/ax/clients", "/ax/projects", "/ax/documents"];
-
 
 /** 메뉴 옆 숫자 — 승인 대기 · 새 가망고객 · 내 업무+문의 */
 function useNavBadge(kind: NavItem["badge"]) {
@@ -313,17 +290,18 @@ function Header() {
   const router = useRouter();
   const inFrame = useIsPreviewFrame();
   const [pick, setPick] = useState(false);
-  const [menu, setMenu] = useState(false);
+  const setAllMenu = useUi((s) => s.setMoreSheet);
   const [acct, setAcct] = useState(false);
   const session = useStore((s) => s.session);
   const serverMode = useStore((s) => s.serverMode);
   const btn = "pressable flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-[0.82rem] font-semibold text-ink-2 hover:bg-surface-2";
   const lbl = "hidden 2xl:inline";
   return (
-    <header className="sticky top-0 z-30 flex h-[var(--header-h)] items-center gap-2 border-b border-line bg-surface/90 px-3 backdrop-blur md:px-6">
+    <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur">
+     <div className="flex h-[var(--header-h)] items-center gap-2 px-3 md:px-6">
       <div className="flex min-w-0 items-center gap-1.5 lg:hidden">
         {/* 휴대폰: 왼쪽 위 메뉴 — 아래 막대 4개 밖의 화면(지원사업·일정·리포트·설정 …)으로 한 번에 */}
-        <button type="button" onClick={() => setMenu(true)} aria-label="메뉴 열기" data-testid="mobile-menu-button"
+        <button type="button" onClick={() => setAllMenu(true)} aria-label="전체 메뉴 열기" data-testid="mobile-menu-button"
           className="pressable -ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-surface-2">
           <Menu size={22} />
         </button>
@@ -338,7 +316,8 @@ function Header() {
           검색창이 고정 폭이라 머리줄이 화면보다 넓어져(42~118px) 로그아웃 단추가 밖으로 밀렸다 */}
       <div className="hidden min-w-0 flex-1 items-center gap-3 lg:flex">
         <SearchTrigger />
-        <span className="hdr-optional hidden shrink-0 xl:flex"><LiveClock compact /></span>
+        {/* 날짜·요일·시분초 — 늘 보인다(기준서 v5.2 §3). 큰 글씨에서는 아래 둘째 줄로 옮겨 간다 */}
+        <span className="hdr-optional hidden shrink-0 lg:flex"><LiveClock compact /></span>
         <DemoBadge className="hdr-optional hidden 2xl:inline-flex" />
       </div>
       <div className="flex-1 lg:hidden" />
@@ -394,8 +373,10 @@ function Header() {
           </>
         )}
       </div>
+     </div>
+      {/* 머리줄 둘째 줄 시계 — 430px 보다 좁은 휴대폰과 큰 글씨에서(첫 줄 시계가 빠지는 경우) */}
+      <div className="hdr-clock-row items-center justify-end px-3 md:px-6"><LiveClock bar /></div>
       <CompanyPickerModal open={pick} onClose={() => setPick(false)} />
-      <MobileMenu open={menu} onClose={() => setMenu(false)} setPick={setPick} />
     </header>
   );
 }
@@ -455,43 +436,84 @@ function ViewAsBanner() {
   );
 }
 
-/** 휴대폰 왼쪽 위 메뉴 — 사이드바와 같은 목록 전체 + 지금 연결 상태 + 로그아웃 */
-function MobileMenu({ open, onClose, setPick }: { open: boolean; onClose: () => void; setPick: (v: boolean) => void }) {
+/**
+ * 휴대폰 · 태블릿 '전체' 메뉴 — 왼쪽에서 열리는 서랍 하나(기준서 v5.2 §4).
+ * 머리줄 왼쪽 위 단추와 아래 막대 마지막 '전체'가 같은 서랍을 연다. PC 사이드바와 같은 묶음 · 순서 · 숫자.
+ * 예전 아래쪽 '더보기' 시트에 있던 것(글자 크기 · 고객 화면 · 기기 보기 · 시연 · 튜토리얼 · 개선 의견 · 데모 초기화)도 모두 여기에.
+ */
+function MobileMenu() {
+  const open = useUi((s) => s.moreSheet);
+  const setOpen = useUi((s) => s.setMoreSheet);
+  const openTutorial = useUi((s) => s.openTutorial);
   const user = useCurrentUser();
   const session = useStore((s) => s.session);
+  const serverMode = useStore((s) => s.serverMode);
   const logout = useStore((s) => s.logout);
+  const resetDemo = useStore((s) => s.resetDemo);
+  const toast = useStore((s) => s.toast);
   const router = useRouter();
+  const [pick, setPick] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const onClose = () => setOpen(false);
+  const tool = "pressable flex min-h-11 items-center gap-2 rounded-xl border border-line px-3 py-2 text-[0.85rem] font-semibold text-ink-2 hover:bg-surface-2";
   return (
-    <Drawer open={open} onClose={onClose} side="left" width="max-w-[19rem]" title={<span className="flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-shell text-[0.6rem] font-black text-white">KPJK</span>Business AX</span>}>
-      <div data-testid="mobile-menu" className="-mt-1">
-        <div className="mb-3 flex items-center gap-3">
-          <Avatar name={user?.name ?? "K"} />
-          <div className="min-w-0 flex-1 leading-tight">
-            <div className="truncate font-bold">{user?.name} {user?.title}</div>
-            <div className="text-[0.75rem] text-ink-3">{session?.realRole ? `${ROLE_LABEL[session.role]} 화면으로 보는 중` : ROLE_LABEL[session?.role ?? "consultant"]}</div>
-          </div>
-        </div>
-        <ConnectionStatus className="mb-3" />
-        <div className="mb-3"><ViewSwitch onPickClient={() => { onClose(); setPick(true); }} onDone={onClose} /></div>
-        {NAV_GROUPS.map((g, gi) => (
-          <div key={g.key} className={cx(gi > 0 && "mt-2.5 border-t border-line pt-2")}>
-            <div className="px-3 pb-1 pt-0.5 text-[0.73rem] font-bold tracking-[0.14em] text-ink-3">{g.label}</div>
-            <div className="space-y-0.5">
-              {g.items.map((item) => <NavLink key={item.href} item={item} color={g.inkColor} onClick={onClose} mobile />)}
+    <>
+      <Drawer open={open} onClose={onClose} side="left" width="max-w-[21rem]" title={<span className="flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-shell text-[0.6rem] font-black text-white">KPJK</span>Business AX</span>}>
+        <div data-testid="mobile-menu" className="-mt-1">
+          <div className="mb-3 flex items-center gap-3">
+            <Avatar name={user?.name ?? "K"} />
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className="truncate font-bold">{user?.name} {user?.title}</div>
+              <div className="text-[0.75rem] text-ink-3">{session?.realRole ? `${ROLE_LABEL[session.role]} 화면으로 보는 중` : ROLE_LABEL[session?.role ?? "consultant"]}</div>
             </div>
           </div>
-        ))}
-        <div className="mt-2.5 border-t border-line pt-2">
-          <div className="space-y-0.5">
-            {NAV_UTILITY.map((item) => <NavLink key={item.href} item={item} color="var(--nav-sys-ink)" onClick={onClose} mobile />)}
+          <ConnectionStatus className="mb-3" />
+          <div className="mb-3"><ViewSwitch onPickClient={() => { onClose(); setPick(true); }} onDone={onClose} /></div>
+          <nav aria-label="전체 메뉴">
+            {NAV_GROUPS.map((g, gi) => (
+              <div key={g.key} className={cx(gi > 0 && "mt-2.5 border-t border-line pt-2")}>
+                <div className="px-3 pb-1 pt-0.5 text-[0.73rem] font-bold tracking-[0.14em] text-ink-3">{g.label}</div>
+                <div className="space-y-0.5">
+                  {g.items.map((item) => <NavLink key={item.href} item={item} color={g.inkColor} onClick={onClose} mobile />)}
+                </div>
+              </div>
+            ))}
+          </nav>
+          <div className="mt-3 border-t border-line pt-3" data-testid="mobile-menu-tools">
+            <div className="px-1 pb-1.5 text-[0.73rem] font-bold tracking-[0.14em] text-ink-3">화면 설정 · 도구</div>
+            <div className="rounded-xl border border-line p-3">
+              <div className="mb-2 text-[0.82rem] font-semibold text-ink-2">글자 크기</div>
+              <FontScalePicker />
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => { onClose(); setPick(true); }} className={tool}><Eye size={17} /> 고객 화면 보기</button>
+              <DevicePreviewButton className={tool} />
+              <PresentationButton className={tool} />
+              <button type="button" onClick={() => openTutorial("ax")} className={tool}><HelpCircle size={17} /> 튜토리얼</button>
+            </div>
+          </div>
+          <div className="mt-3 border-t border-line pt-2">
+            <div className="px-3 pb-1 pt-0.5 text-[0.73rem] font-bold tracking-[0.14em] text-ink-3">도움말 · 설정</div>
+            <div className="space-y-0.5">
+              {NAV_UTILITY.map((item) => <NavLink key={item.href} item={item} color="var(--nav-sys-ink)" onClick={onClose} mobile />)}
+              <Link href="/ax/survey" onClick={onClose} className="pressable flex items-center gap-2.5 rounded-lg px-3 py-2 text-[0.9rem] font-semibold text-ink-2 hover:bg-surface-2">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center" style={{ color: "var(--nav-next-ink)" }}><MessageSquarePlus size={17} /></span>
+                <span className="flex-1">시스템 개선 의견</span>
+                <ChevronRight size={13} className="text-ink-3" />
+              </Link>
+            </div>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {!serverMode && <button type="button" onClick={() => setConfirmReset(true)} className={tool}><RotateCcw size={17} /> 데모 초기화</button>}
+            <button type="button" onClick={() => { onClose(); logout(); router.push("/login"); }} className={cx(tool, serverMode && "col-span-2")}>
+              <LogOut size={17} className="text-ink-3" /> 로그아웃
+            </button>
           </div>
         </div>
-        <button type="button" onClick={() => { onClose(); logout(); router.push("/login"); }}
-          className="pressable mt-3 flex w-full items-center gap-2.5 rounded-lg border border-line px-3 py-2.5 text-[0.9rem] font-semibold text-ink-2 hover:bg-surface-2">
-          <LogOut size={17} className="text-ink-3" /> 로그아웃
-        </button>
-      </div>
-    </Drawer>
+      </Drawer>
+      <CompanyPickerModal open={pick} onClose={() => setPick(false)} />
+      <Confirm open={confirmReset} onClose={() => setConfirmReset(false)} onConfirm={() => { resetDemo(); toast("데모 데이터를 초기화했습니다."); }} title="데모 초기화" desc="모든 Action 상태, 고객 제출, 문의를 초기 상태로 되돌립니다." confirmText="초기화" danger />
+    </>
   );
 }
 
@@ -519,77 +541,11 @@ function MobileNav() {
           </Link>
         );
       })}
-      <button onClick={() => setMore(true)} className={cx(cell, "text-ink-3")}>
+      <button type="button" onClick={() => setMore(true)} className={cx(cell, "text-ink-3")} aria-label="전체 메뉴 열기" data-testid="mobile-all-button">
         <span className={pill(false)}><Icon3D name="ax-more" size="1.45rem" muted /></span>
-        더보기
+        전체
       </button>
     </nav>
-  );
-}
-
-function MoreSheet() {
-  const open = useUi((s) => s.moreSheet);
-  const setMore = useUi((s) => s.setMoreSheet);
-  const openTutorial = useUi((s) => s.openTutorial);
-  const user = useCurrentUser();
-  const session = useStore((s) => s.session);
-  const logout = useStore((s) => s.logout);
-  const resetDemo = useStore((s) => s.resetDemo);
-  const toast = useStore((s) => s.toast);
-  const router = useRouter();
-  const [pick, setPick] = useState(false);
-  const [confirmReset, setConfirmReset] = useState(false);
-  const close = () => setMore(false);
-  const btn = "pressable flex items-center gap-2 rounded-xl border border-line px-3 py-3 text-[0.85rem] font-semibold text-ink-2 hover:bg-surface-2";
-  return (
-    <>
-      <Sheet open={open} onClose={close} title="더보기">
-        {/* 휴대폰에서 더보기를 여는 이유는 대개 '다른 메뉴로 가기' — 메뉴판을 맨 위에, 설정·도구는 그 아래 */}
-        <div className="mb-3 flex items-center gap-2.5 px-1">
-          <Avatar name={user?.name ?? "K"} />
-          <div className="min-w-0 flex-1 leading-tight">
-            <div className="truncate font-bold">{user?.name} {user?.title}</div>
-            <div className="text-[0.75rem] text-ink-3">{session?.realRole ? `${ROLE_LABEL[session.role]} 화면으로 보는 중` : `${ROLE_LABEL[session?.role ?? "consultant"]} 화면`}</div>
-          </div>
-          <Badge tone={session?.role === "admin" ? "accent" : "neutral"}>{ROLE_LABEL[session?.role ?? "consultant"]}</Badge>
-        </div>
-        <nav aria-label="메뉴" className="grid grid-cols-4 gap-x-1 gap-y-1.5 rounded-2xl border border-line p-2" data-testid="more-menu">
-          {NAV_GROUPS.flatMap((g) => g.items.filter((i) => !BOTTOM_TABS.includes(i.href)).map((item) => <MenuTile key={item.href} item={item} color={g.inkColor} onClick={close} />))}
-        </nav>
-
-        <div className="mt-4"><ViewSwitch onPickClient={() => { close(); setPick(true); }} onDone={close} /></div>
-        <div className="mt-4 rounded-xl border border-line p-3">
-          <div className="mb-2 text-[0.82rem] font-semibold text-ink-2">글자 크기</div>
-          <FontScalePicker />
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <button onClick={() => { close(); setPick(true); }} className={btn}><Eye size={18} /> 고객 화면 보기</button>
-          <DevicePreviewButton className={btn} />
-          <PresentationButton className={btn} />
-          <button onClick={() => openTutorial("ax")} className={btn}><HelpCircle size={18} /> 튜토리얼</button>
-        </div>
-
-        <div className="mt-4 border-t border-line pt-3">
-          <div className="px-3 pb-1 pt-0.5 text-[0.73rem] font-bold tracking-[0.14em] text-ink-3">도움말 · 설정</div>
-          <div className="space-y-0.5">
-            {NAV_UTILITY.map((item) => <NavLink key={item.href} item={item} color="var(--nav-sys-ink)" onClick={close} mobile />)}
-            <Link href="/ax/survey" onClick={close} className="pressable flex items-center gap-2.5 rounded-lg px-3 py-2 text-[0.9rem] font-semibold text-ink-2 hover:bg-surface-2">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center" style={{ color: "var(--nav-next-ink)" }}><MessageSquarePlus size={17} /></span>
-              <span className="flex-1">시스템 개선 의견</span>
-              <ChevronRight size={13} className="text-ink-3" />
-            </Link>
-          </div>
-        </div>
-
-        <ConnectionStatus className="mt-4" />
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <button onClick={() => setConfirmReset(true)} className={btn}><RotateCcw size={18} /> 데모 초기화</button>
-          <button onClick={() => { logout(); router.push("/login"); }} className={btn}><LogOut size={18} /> 로그아웃</button>
-        </div>
-      </Sheet>
-      <CompanyPickerModal open={pick} onClose={() => setPick(false)} />
-      <Confirm open={confirmReset} onClose={() => setConfirmReset(false)} onConfirm={() => { resetDemo(); toast("데모 데이터를 초기화했습니다."); }} title="데모 초기화" desc="모든 Action 상태, 고객 제출, 문의를 초기 상태로 되돌립니다." confirmText="초기화" danger />
-    </>
   );
 }
 
@@ -663,7 +619,7 @@ export function AxShell({ children }: { children: ReactNode }) {
       {pathname !== "/ax/video" && pathname !== "/ax/howto" && pathname !== "/ax/supplement" && <QuickApproveBar />}
       {ready && !inFrame && <DraftDock />}
       <MobileNav />
-      <MoreSheet />
+      <MobileMenu />
       <GlobalSearch />
       <NextSheet />
       <AiReadyModal />

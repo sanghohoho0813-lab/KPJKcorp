@@ -83,7 +83,7 @@ function ProjectsInner() {
           </div>
           <div className="mt-3 space-y-2">
             {(stage === "all" ? rows : grouped(stage)).map(({ p, c, missing, idle, delayed }) => (
-              <Link key={p.id} href={`/ax/projects/${p.id}`} className={cx("card card-hover block p-4", delayed && "border-l-4 border-l-error")}>
+              <Link key={p.id} href={`/ax/projects/${p.id}`} className={cx("card card-hover block p-4", delayed && "border-error/50 bg-error-bg/40")}>
                 <div className="flex items-center gap-2"><span className="truncate font-bold">{c?.name}</span><StageBadge stage={p.stage} /></div>
                 <div className="truncate text-[0.85rem] text-ink-2">{p.name}</div>
                 <StageProgressBar stage={p.stage} className="mt-2.5" />
@@ -107,7 +107,7 @@ function ProjectsInner() {
                   <div className="flex items-center justify-between px-2 py-2"><span className="font-bold">{stageLabel(stage)}{stage === "doc_request" && <span className="text-ink-3"> · 접수</span>}{stage === "done" && <span className="text-ink-3"> · 사후</span>}</span><span className="tnum rounded-full bg-surface-2 px-2 text-[0.75rem] font-bold text-ink-2">{items.length}</span></div>
                   <div className="space-y-2">
                     {items.map(({ p, c, missing, idle, delayed }) => (
-                      <Link key={p.id} href={`/ax/projects/${p.id}`} className={cx("card card-hover block p-3", delayed && "border-l-4 border-l-error")}>
+                      <Link key={p.id} href={`/ax/projects/${p.id}`} className={cx("card card-hover block p-3", delayed && "border-error/50 bg-error-bg/40")}>
                         <div className="truncate font-bold">{c?.name}</div>
                         <div className="truncate text-[0.82rem] text-ink-2">{p.name}</div>
                         <StageProgressBar stage={p.stage} className="mt-2.5" />
@@ -131,7 +131,7 @@ function ProjectsInner() {
         {/* 목록 뷰도 모바일에서는 표 대신 카드 */}
         <div className="space-y-2 lg:hidden">
           {rows.map(({ p, c, docs, missing, idle, delayed, consultant }) => (
-            <Link key={p.id} href={`/ax/projects/${p.id}`} className={cx("card card-hover block p-4", delayed && "border-l-4 border-l-error")}>
+            <Link key={p.id} href={`/ax/projects/${p.id}`} className={cx("card card-hover block p-4", delayed && "border-error/50 bg-error-bg/40")}>
               <div className="flex items-center gap-2"><span className="truncate font-bold">{c?.name}</span><StageBadge stage={p.stage} /></div>
               <div className="truncate text-[0.85rem] text-ink-2">{p.name}</div>
               <StageProgressBar stage={p.stage} className="mt-2.5" />

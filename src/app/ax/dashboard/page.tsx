@@ -5,12 +5,12 @@ import { useMemo } from "react";
 import { ArrowRight, BookOpen, CalendarDays, ShieldCheck, Sparkles, TrendingUp } from "lucide-react";
 import { useStore, useCurrentUser } from "@/lib/store";
 import { AxInsightButton } from "@/components/ai/AxInsight";
-import { useUi } from "@/lib/ui-store";
+import { AiModeChip } from "@/components/ai/AiAction";
 import { buildBrief, briefSummaryCounts } from "@/lib/brief";
 import { daysBetween, daysLate, isSameDay, fmtRelative, fmtFull, fmtWon } from "@/lib/format";
 import { OPP_STATUS } from "@/lib/services";
 import { useNow } from "@/lib/hooks";
-import { AiReadyBadge, Card, KpiCard, SectionTitle, Badge, cx } from "@/components/ui/ui";
+import { Card, KpiCard, SectionTitle, Badge, cx } from "@/components/ui/ui";
 import { Icon3D } from "@/components/domain/portal/Icon3D";
 import { BriefList, ScheduleItem } from "@/components/domain/domain";
 import { FirstRunOrCoach } from "@/components/domain/FirstRun";
@@ -22,7 +22,6 @@ import { TodayTasksCard } from "@/components/domain/TodayTasks";
 export default function DashboardPage() {
   const st = useStore();
   const user = useCurrentUser();
-  const openAi = useUi((s) => s.openAi);
   const tick = useNow(60000);
   const now = useMemo(() => tick ?? new Date(), [tick]);
   const isConsultant = st.session?.role === "consultant";
@@ -117,7 +116,7 @@ export default function DashboardPage() {
           {/* 오늘 할 업무 — 여기서 바로 체크하고 바로 적는다 (업무함까지 가지 않게) */}
           {hasCompanies && <TodayTasksCard />}
           <Card id="tut-brief" className="p-5">
-            <SectionTitle action={<div className="flex items-center gap-2"><AiReadyBadge onClick={() => openAi({ title: "오늘의 업무 브리핑 — AI 적용 설명", key: "brief" })} /><Link href="/ax/brief" className="link-more">전체 보기 →</Link></div>}>
+            <SectionTitle action={<div className="flex items-center gap-2"><span className="hidden sm:inline-flex"><AiModeChip action="brief" /></span><Link href="/ax/brief" className="link-more">전체 보기 →</Link></div>}>
               <span className="flex items-center gap-2"><Sparkles size={18} className="text-accent" /> 오늘의 업무 브리핑</span>
             </SectionTitle>
             <BriefList items={brief} limit={3} />

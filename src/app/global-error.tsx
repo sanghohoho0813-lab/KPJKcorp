@@ -13,7 +13,7 @@ export default function GlobalError({ error, retry }: { error: Error & { digest?
   const btn = { display: "inline-block", padding: "12px 18px", borderRadius: 12, fontWeight: 700, fontSize: 15, textDecoration: "none", cursor: "pointer", border: "1px solid #d9dce1" } as const;
   return (
     <html lang="ko">
-      <body style={{ margin: 0, minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#f6f5f2", color: "#171b20", fontFamily: "'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif", padding: 16 }}>
+      <body style={{ margin: 0, minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#f6f5f2", color: "#171b20", fontFamily: "'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif", padding: 16 }}>
         <title>KPJK AX — 잠시 문제가 생겼습니다</title>
         <div role="alert" style={{ maxWidth: 520, background: "#fff", borderRadius: 20, padding: 28, boxShadow: "0 20px 50px -30px rgba(0,0,0,.4)" }}>
           <h1 style={{ fontSize: 21, margin: 0 }}>{chunk ? "새 버전이 올라왔습니다" : "화면을 여는 중에 문제가 생겼습니다"}</h1>

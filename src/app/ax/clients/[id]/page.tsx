@@ -7,12 +7,15 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Building2, ClipboardList, EyeOff, Lock, Landmark, CalendarDays, ChevronDown, ChevronRight, Eye, FileCheck2, FileText, ListPlus, Mail, PhoneCall, MapPin, MessageSquare, MessageSquareText, NotebookPen, Phone, Plus, RefreshCw, Sparkles, UserRound, Pencil, Archive, ArchiveRestore, UserPlus } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { AxInsightButton } from "@/components/ai/AxInsight";
+import { ConsultCheckRow } from "@/components/ai/ConsultCheck";
+import { AiActionButton } from "@/components/ai/AiAction";
+import { ClientFollowupPanel } from "@/components/ai/ClientFollowup";
 import { useUi } from "@/lib/ui-store";
 import { daysBetween, daysLate, fmtDate, fmtDateTime, fmtSize, relativeDay, fmtRelative, fmtTime } from "@/lib/format";
 import { stageLabel } from "@/lib/stages";
 import { OPP_STATUS } from "@/lib/services";
 import type { DocumentRequest, Schedule } from "@/lib/types";
-import { Badge, Button, Card, EmptyState, IconTile, KpiCard, SectionTitle, Stat, Tabs, AiReadyBadge, cx } from "@/components/ui/ui";
+import { Badge, Button, Card, EmptyState, IconTile, KpiCard, SectionTitle, Stat, Tabs, cx } from "@/components/ui/ui";
 import { ActivityFeed, DocStatusBadge, InquiryStatusBadge, ScheduleItem, StageBadge, StageProgressBar, DueText } from "@/components/domain/domain";
 import { ReviewDocModal } from "@/components/domain/DocActions";
 import { CompanyDocRequestModal, NewDocRequestModal, NewScheduleModal, NewTaskModal } from "@/components/domain/CreateModals";
@@ -51,7 +54,6 @@ export default function ClientCardPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const st = useStore();
-  const openAi = useUi((s) => s.openAi);
   const openDraft = useUi((s) => s.openDraft);
   const setPreview = useStore((s) => s.setPortalPreview);
   // ?tab=vault 처럼 바로 열 수 있다 (현황표·경고에서 들어올 때)
@@ -82,6 +84,7 @@ export default function ClientCardPage() {
   // 휴대폰에서는 머리글의 번호·연락처 줄을 접어 둔다 — 열자마자 할 일이 보이게
   const [moreInfo, setMoreInfo] = useState(false);
   const [showAllTodo, setShowAllTodo] = useState(false);
+  const [followup, setFollowup] = useState(false);
 
   const c = st.companies.find((x) => x.id === id);
   const alerts = useCompanyAlerts(c);
@@ -281,7 +284,9 @@ export default function ClientCardPage() {
           {/* 왼쪽(휴대폰은 맨 위): 이 기업에서 지금 할 일 · 최근 고객 활동 */}
           <div className="space-y-5">
             <Card className="p-5" id="client-todo">
-              <SectionTitle action={actions.length ? <span className="text-[0.8rem] font-semibold text-ink-3">{actions.length}건</span> : undefined}>지금 할 일</SectionTitle>
+              {/* 좁은 휴대폰 · 큰 글씨에서는 AI 버튼이 제목 아래 줄로 내려간다(제목 줄이 화면 밖으로 밀리지 않게) */}
+              <SectionTitle className="flex-wrap gap-y-2" action={<span className="flex items-center gap-2">{actions.length ? <span className="text-[0.8rem] font-semibold text-ink-3">{actions.length}건</span> : null}<AiActionButton action="client-followup" pressed={followup} onClick={() => setFollowup((v) => !v)} /></span>}>지금 할 일</SectionTitle>
+              {followup && <ClientFollowupPanel company={c} onClose={() => setFollowup(false)} onLogContact={mayLog ? () => setLogContact(true) : undefined} />}
               {actions.length === 0 ? <div className="text-[0.9rem] text-success">지금 처리할 일이 없습니다. 마감·자료·문의·업무가 생기면 여기에 모입니다.</div> : (
                 <div className="space-y-1.5">
                   {actions.slice(0, showAllTodo ? undefined : 7).map((a, i) => {
@@ -328,12 +333,13 @@ export default function ClientCardPage() {
               </Card>
             )}
             <Card className="p-5">
-              <SectionTitle action={<AiReadyBadge onClick={() => openAi({ title: "상담 요약 — AI 적용 설명", key: "consult" })} />}>최근 상담 요약</SectionTitle>
+              <SectionTitle>최근 상담 요약</SectionTitle>
               {consultations[0] ? (
                 <div>
                   <div className="text-[0.82rem] text-ink-3">{fmtDateTime(consultations[0].date)} · {consultations[0].type} · {consultations[0].channel} · {st.users.find((u) => u.id === consultations[0].consultantId)?.name}</div>
                   <ul className="mt-2 list-disc space-y-0.5 pl-5 text-[0.9rem]">{consultations[0].summary.core.map((x) => <li key={x}>{x}</li>)}</ul>
                   <div className="mt-2 text-[0.85rem] text-ink-2"><b>다음 Action:</b> {consultations[0].summary.nextAction}</div>
+                  <div className="mt-3"><ConsultCheckRow cs={consultations[0]} /></div>
                 </div>
               ) : <div className="text-[0.9rem] text-ink-3">상담 기록이 없습니다.</div>}
             </Card>
@@ -360,7 +366,6 @@ export default function ClientCardPage() {
             <Card key={cs.id} className="p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2"><Badge tone="info">{cs.type}</Badge><Badge>{cs.channel}</Badge><span className="text-[0.85rem] text-ink-2">{fmtDateTime(cs.date)} · {st.users.find((u) => u.id === cs.consultantId)?.name}</span></div>
-                <AiReadyBadge label="AI 요약" onClick={() => openAi({ title: "상담 요약 — AI 적용 설명", key: "consult" })} />
               </div>
               <p className="mt-3 text-[0.9rem] leading-relaxed text-ink-2">{cs.notes}</p>
               <div className="mt-4 grid gap-4 rounded-xl bg-surface-2 p-4 text-[0.85rem] md:grid-cols-2">
@@ -370,6 +375,7 @@ export default function ClientCardPage() {
                 <SummaryBlock title="필요한 자료" items={cs.summary.documents} />
                 <div className="md:col-span-2"><span className="font-bold text-ink">다음 Action</span> · {cs.summary.nextAction}</div>
               </div>
+              <div className="mt-3"><ConsultCheckRow cs={cs} /></div>
             </Card>
           ))}
         </div>
