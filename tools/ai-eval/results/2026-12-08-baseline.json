@@ -1,0 +1,106 @@
+[
+  {
+    "set": "dev",
+    "memos": 20,
+    "cats": {
+      "promises": {
+        "tp": 11,
+        "fp": 0,
+        "fn": 6,
+        "items": 11,
+        "precision": 1,
+        "recall": 0.6470588235294118,
+        "f1": 0.7857142857142858
+      },
+      "documents": {
+        "tp": 8,
+        "fp": 5,
+        "fn": 14,
+        "items": 13,
+        "precision": 0.6153846153846154,
+        "recall": 0.36363636363636365,
+        "f1": 0.4571428571428572
+      },
+      "requirements": {
+        "tp": 8,
+        "fp": 1,
+        "fn": 5,
+        "items": 9,
+        "precision": 0.8888888888888888,
+        "recall": 0.6153846153846154,
+        "f1": 0.7272727272727274
+      },
+      "checks": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "items": 7,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      }
+    },
+    "next": {
+      "ok": 14,
+      "total": 17,
+      "spurious": 3
+    },
+    "due": {
+      "ok": 11,
+      "total": 20
+    },
+    "misses": 43
+  },
+  {
+    "set": "holdout",
+    "memos": 20,
+    "cats": {
+      "promises": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 8,
+        "items": 11,
+        "precision": 1,
+        "recall": 0.6,
+        "f1": 0.7499999999999999
+      },
+      "documents": {
+        "tp": 13,
+        "fp": 3,
+        "fn": 12,
+        "items": 16,
+        "precision": 0.8125,
+        "recall": 0.52,
+        "f1": 0.6341463414634146
+      },
+      "requirements": {
+        "tp": 10,
+        "fp": 3,
+        "fn": 7,
+        "items": 13,
+        "precision": 0.7692307692307693,
+        "recall": 0.5882352941176471,
+        "f1": 0.6666666666666667
+      },
+      "checks": {
+        "tp": 9,
+        "fp": 0,
+        "fn": 1,
+        "items": 9,
+        "precision": 1,
+        "recall": 0.9,
+        "f1": 0.9473684210526316
+      }
+    },
+    "next": {
+      "ok": 18,
+      "total": 19,
+      "spurious": 1
+    },
+    "due": {
+      "ok": 6,
+      "total": 20
+    },
+    "misses": 49
+  }
+]

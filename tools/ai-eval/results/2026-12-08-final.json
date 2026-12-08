@@ -1,0 +1,106 @@
+[
+  {
+    "set": "dev",
+    "memos": 20,
+    "cats": {
+      "promises": {
+        "tp": 17,
+        "fp": 0,
+        "fn": 0,
+        "items": 17,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "documents": {
+        "tp": 22,
+        "fp": 0,
+        "fn": 0,
+        "items": 22,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "requirements": {
+        "tp": 14,
+        "fp": 0,
+        "fn": 0,
+        "items": 14,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "checks": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "items": 7,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      }
+    },
+    "next": {
+      "ok": 17,
+      "total": 17,
+      "spurious": 2
+    },
+    "due": {
+      "ok": 20,
+      "total": 20
+    },
+    "misses": 0
+  },
+  {
+    "set": "holdout",
+    "memos": 20,
+    "cats": {
+      "promises": {
+        "tp": 20,
+        "fp": 0,
+        "fn": 0,
+        "items": 20,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "documents": {
+        "tp": 22,
+        "fp": 0,
+        "fn": 3,
+        "items": 23,
+        "precision": 1,
+        "recall": 0.88,
+        "f1": 0.9361702127659575
+      },
+      "requirements": {
+        "tp": 15,
+        "fp": 2,
+        "fn": 2,
+        "items": 17,
+        "precision": 0.8823529411764706,
+        "recall": 0.8823529411764706,
+        "f1": 0.8823529411764706
+      },
+      "checks": {
+        "tp": 10,
+        "fp": 0,
+        "fn": 0,
+        "items": 10,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      }
+    },
+    "next": {
+      "ok": 19,
+      "total": 19,
+      "spurious": 1
+    },
+    "due": {
+      "ok": 20,
+      "total": 20
+    },
+    "misses": 7
+  }
+]

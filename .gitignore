@@ -53,3 +53,6 @@ next-env.d.ts
 # 사진 업로드 시험용 큰 사진(약 9MB) — tools/pilot/make-doc-photo.mjs 로 만든다
 /tools/pilot/files/doc-photo*.jpg
 /tools/pilot/files/doc-photo.png
+
+# AI 상담 정리 평가 — 실제 상담 메모는 저장소에 넣지 않는다
+tools/ai-eval/consult-memos.real.json

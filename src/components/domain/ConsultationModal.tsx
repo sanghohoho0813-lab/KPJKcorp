@@ -110,8 +110,11 @@ function ConsultationModalInner({ open, onClose, companyId, projectId, consultat
     if (!digest) return;
     const m = mergeSummary({ core, requirements, promises, documents, nextAction }, digest.summary);
     setCore(m.core); setRequirements(m.requirements); setPromises(m.promises); setDocuments(m.documents); setNextAction(m.nextAction);
+    // 메모 속 약속 날짜("다음 주 월요일까지")가 있으면 후속 업무 기한을 그 날로 — 기본값(3일 뒤)으로 두면 약속한 날을 넘기기 쉽다
+    const dueSet = !!digest.due && digest.due !== taskDue;
+    if (digest.due) setTaskDue(digest.due);
     logAi("AI 상담 정리 — 요약 칸에 넣기", { companyId: cid, kind: "ai_consult_digest" }, me);
-    toast(m.added ? `요약 칸에 ${m.added}줄을 넣었습니다. 저장 전에 확인해 주세요.` : "요약 칸에 같은 내용이 이미 있습니다.");
+    toast(`${m.added ? `요약 칸에 ${m.added}줄을 넣었습니다` : "요약 칸에 같은 내용이 이미 있습니다"}${dueSet ? ` · 후속 업무 기한을 약속한 날(${digest.due!.slice(5).replace("-", "/")})로 맞췄습니다` : ""}. 저장 전에 확인해 주세요.`);
     setDigest(null);
   };
 
@@ -174,7 +177,7 @@ function ConsultationModalInner({ open, onClose, companyId, projectId, consultat
             {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </Select>
         </Field>
-        <Field label="일시"><Input type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+        <Field label="일시"><Input type="datetime-local" value={date} onChange={(e) => { setDate(e.target.value); if (digest) setDigest(null); }} /></Field>
         <Field label="유형">
           <Select value={type} onChange={(e) => setType(e.target.value as Consultation["type"])}>
             {(["초기상담", "후속상담", "정기미팅", "대표미팅"] as const).map((t) => <option key={t} value={t}>{t}</option>)}
@@ -192,7 +195,7 @@ function ConsultationModalInner({ open, onClose, companyId, projectId, consultat
           <Textarea rows={5} value={notes} onChange={(e) => { setNotes(e.target.value); if (digest) setDigest(null); }} placeholder="예: 김민석 대표와 원가구조 논의. 2세 승계를 3년 내 준비 중이며…" />
         </Field>
         <div className="mt-2 flex justify-end">
-          <AiActionButton action="consult-digest" pressed={!!digest} onClick={() => setDigest(digest ? null : consultDigest(notes))} />
+          <AiActionButton action="consult-digest" pressed={!!digest} onClick={() => setDigest(digest ? null : consultDigest(notes, { base: new Date(date) }))} />
         </div>
         {digest && (
           <AiResultPanel
@@ -200,6 +203,7 @@ function ConsultationModalInner({ open, onClose, companyId, projectId, consultat
             result={digest}
             onClose={() => setDigest(null)}
             className="mt-2"
+            footnote={digest.due ? `넣으면 아래 '후속 업무 기한'도 약속한 날(${digest.due.slice(5).replace("-", "/")})로 맞춥니다. 날짜는 상담 일시를 기준으로 계산했습니다.` : undefined}
             actions={<Button size="sm" variant="accent" onClick={applyDigest} data-testid="ai-apply">요약 칸에 넣기</Button>}
           />
         )}

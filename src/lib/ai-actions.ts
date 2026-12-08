@@ -35,7 +35,7 @@ export const AI_ACTIONS: AiActionDef[] = [
     name: "AI 상담 정리",
     where: "상담 기록 작성 · 수정",
     reads: ["담당자가 적은 상담 메모"],
-    output: "핵심 · 요구사항 · 약속 · 필요 자료 · 다음 Action 으로 나눈 요약",
+    output: "핵심 · 요구사항 · 약속 · 필요 자료 · 다음 Action 으로 나눈 요약 + 약속한 날짜(후속 업무 기한)",
     human: "결과를 보고 '요약 칸에 넣기'를 눌러야 들어가며, 저장 전까지 고칠 수 있습니다",
     mode: "rule",
   },

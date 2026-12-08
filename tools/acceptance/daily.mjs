@@ -1279,6 +1279,11 @@ const overflow = (page) => page.evaluate(() => document.documentElement.scrollWi
   const nextVal = await dlg.getByPlaceholder('예: 제안서 송부 및 계약 협의').inputValue();
   ok('20 AI 상담 정리: 요약 칸에 넣기 → 다음 Action · 필요 자료 채워짐', nextVal.includes('절세 시뮬레이션') && await dlg.locator('span.min-w-0', { hasText: '최근 3년 재무제표' }).first().isVisible());
   ok('20 AI 상담 정리: 저장하면 함께 만들 것 미리 보기에도 반영', (await dlg.getByTestId('consult-followups').innerText()).includes('절세 시뮬레이션'));
+  // 메모 속 '다음 주 화요일까지' → 후속 업무 기한이 그 날(한국 날짜)로 — 기본값(3일 뒤)이 아니라
+  const kst = new Date(Date.now() + 9 * 3600e3); const kwd = kst.getUTCDay();
+  const nextTue = new Date(Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate() - ((kwd + 6) % 7) + 8)).toISOString().slice(0, 10);
+  const dueVal = await dlg.getByLabel('후속 업무 기한').inputValue();
+  ok('20 AI 상담 정리: 후속 업무 기한 = 메모 속 약속한 날(다음 주 화요일)', dueVal === nextTue, `${dueVal} / ${nextTue}`);
   await dlg.getByRole('button', { name: '취소' }).click(); await sleep(300);
 
   // 상담 점검 — 정한 것이 업무 · 자료 요청으로 이어졌나
