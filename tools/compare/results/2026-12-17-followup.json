@@ -1,0 +1,140 @@
+{
+  "runAt": "2026-12-17T07:19:33.098Z",
+  "commit": "8835411",
+  "node": "v22.23.5",
+  "note": "가상 기업 · 개발환경 시험. 기준선은 기한 알림 방식의 재현이며 특정 제품이 아님.",
+  "rows": [
+    {
+      "id": "N1",
+      "what": "법인세 신고서 제출 → 담당자 검토",
+      "need": true,
+      "event": true,
+      "baseline": false,
+      "kpjk": true,
+      "detail": "에이정밀(주) 법인세 신고서 검토 · 담당 u_park · 기한 2026-12-19"
+    },
+    {
+      "id": "N2",
+      "what": "법인세 신고서 보완 후 다시 제출 → 다시 검토",
+      "need": true,
+      "event": true,
+      "baseline": false,
+      "kpjk": true,
+      "detail": "에이정밀(주) 법인세 신고서 검토 · 담당 u_park · 기한 2026-12-19"
+    },
+    {
+      "id": "N3",
+      "what": "4대보험 가입자 명부 기한 5일 초과 · 미제출 → 독촉",
+      "need": true,
+      "event": false,
+      "baseline": true,
+      "kpjk": true,
+      "detail": "에이정밀(주) 4대보험 가입자 명부 기한 5일 초과 — 독촉 · 담당 u_park · 기한 2026-12-18 · 긴급"
+    },
+    {
+      "id": "N4",
+      "what": "4대보험 가입자 명부 늦게 제출 → 담당자 검토",
+      "need": true,
+      "event": true,
+      "baseline": false,
+      "kpjk": true,
+      "detail": "에이정밀(주) 4대보험 가입자 명부 검토 · 담당 u_park · 기한 2026-12-19"
+    },
+    {
+      "id": "N5",
+      "what": "고객 문의 접수 → 답변",
+      "need": true,
+      "event": true,
+      "baseline": false,
+      "kpjk": true,
+      "detail": "에이정밀(주) 문의 답변: 시험 문의: 자료 제출 기한 연장 가능한가요 · 담당 u_park · 기한 2026-12-18 · 긴급"
+    },
+    {
+      "id": "N6",
+      "what": "서명된 계약 종료 20일 전 → 갱신 협의",
+      "need": true,
+      "event": false,
+      "baseline": true,
+      "kpjk": true,
+      "detail": "에이정밀(주) 계약 만료 D-20 — 갱신 협의 · 담당 u_park · 기한 2026-12-24"
+    },
+    {
+      "id": "N7",
+      "what": "발송 견적 유효기간 2일 · 무회신 → 회신 확인",
+      "need": true,
+      "event": false,
+      "baseline": true,
+      "kpjk": true,
+      "detail": "에이정밀(주) 견적 유효기간 D-2 — 회신·연장 확인 · 담당 u_park · 기한 2026-12-18 · 긴급"
+    },
+    {
+      "id": "N8",
+      "what": "결과 보고서 8일 미열람 → 확인 안내",
+      "need": true,
+      "event": false,
+      "baseline": false,
+      "kpjk": true,
+      "detail": "에이정밀(주) 결과자료 미열람 7일 — 확인 안내 · 담당 u_park · 기한 2026-12-19"
+    },
+    {
+      "id": "X1",
+      "what": "주주명부: 기한 지났지만 이미 제출됨 → 독촉하면 안 됨",
+      "need": false,
+      "event": false,
+      "baseline": true,
+      "kpjk": false,
+      "detail": ""
+    },
+    {
+      "id": "X2",
+      "what": "미서명 계약(종료일만 있음) → 갱신 협의 아님",
+      "need": false,
+      "event": false,
+      "baseline": true,
+      "kpjk": false,
+      "detail": ""
+    },
+    {
+      "id": "X3",
+      "what": "이미 수락된 견적 → 회신 확인 아님",
+      "need": false,
+      "event": false,
+      "baseline": true,
+      "kpjk": false,
+      "detail": ""
+    },
+    {
+      "id": "X4",
+      "what": "이미 열어 본 결과 보고서 → 확인 안내 아님",
+      "need": false,
+      "event": false,
+      "baseline": false,
+      "kpjk": false,
+      "detail": ""
+    }
+  ],
+  "summary": {
+    "kpjk": {
+      "caught": 8,
+      "needed": 8,
+      "falseAlarms": 0,
+      "duplicates": 0,
+      "closed": 3,
+      "closable": 3,
+      "stageAuto": true
+    },
+    "baseline": {
+      "caught": 3,
+      "needed": 8,
+      "falseAlarms": 3,
+      "duplicates": 0,
+      "closed": 0,
+      "closable": 1,
+      "stageAuto": false
+    },
+    "extra": {
+      "revisionNoticeToClient": true,
+      "resubmittedVersion2": true
+    }
+  }
+}
