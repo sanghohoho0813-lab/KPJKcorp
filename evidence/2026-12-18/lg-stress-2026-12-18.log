@@ -1,0 +1,7 @@
+# LossGuard 스트레스(과적합 점검) 재실행 · 2026-12-18T06:58:17Z · commit 8a42a9e
+| 최소 사전 | 88.8% | 90.9% | 35/47 | 3 |
+
+걸린 시간 4.4초
+
+저장: lossguard/eval/results/2026-12-18-8a42a9e-stress.md · .json
+## exit=0

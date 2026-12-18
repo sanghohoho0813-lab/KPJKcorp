@@ -1,0 +1,98 @@
+# 기술시험(서버 규칙) — 로컬 PostgreSQL · 운영과 같은 supabase/setup.sql · 가상 기업 · 시험 계정
+# 시작 2026-12-18 15:56:26 KST · 커밋 37caae2f2e67ccafec24dbd40a0f0f02c00f2cf8 · PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit
+# setup.sql sha256 97a771a0a112dba9 · server-tests.sql sha256 824f9c6c84ba8bb6
+STEP|TEST01|고객 A 계정으로 요청자료 제출 (상태 submitted · 파일 1건)
+STEP|TEST02|담당자 보완요청 → 고객 화면 상태 → 재제출 → 검토 완료
+LOG|TEST02|15:56:26.916 KST|project_stage_changed|system|단계 자동 변경: 자료요청 → 자료접수 (요청자료 전부 제출)
+LOG|TEST02|15:56:26.916 KST|task_created|system|자동 생성: 법인등기부등본 검토 Task
+LOG|TEST02|15:56:26.988 KST|task_created|system|자동 생성: 법인등기부등본 검토 Task
+STEP|TEST03|고객 A 계정으로 B 기업 · 내부 전용 정보 접근 시도
+INFO|TEST03|공개 스키마 표 28개 · 권한 정책 60개
+STEP|TEST04|같은 rule_key 로 규칙 업무를 반복 생성 · 서버 규칙 반복 실행
+INFO|TEST04|rule_key 고유 색인: CREATE UNIQUE INDEX tasks_rule_key_uidx ON public.tasks USING btree (rule_key) WHERE (rule_key IS NOT NULL)
+STEP|TEST05|담당자가 내부 단계 변경 → 고객 계정이 같은 서버에서 읽는 단계
+STEP|TEST06|고객이 지원사업 직접 준비 → 신청 → 선정 기록 · 근거 · 담당자 확인
+STEP|CASE|과거 결함 원인 재현 · 고친 방식 확인
+CHECK|TEST01|1|고객 계정에서 본 내 제출 파일 수|1|1|PASS
+CHECK|TEST01|2|고객 계정에서 본 요청 상태|submitted|submitted|PASS
+CHECK|TEST01|3|고객 계정은 내부 업무(검토업무)를 볼 수 없다|0|0|PASS
+CHECK|TEST01|4|서버 저장: 파일 행 1건|1|1|PASS
+CHECK|TEST01|5|자동 생성 검토업무 수|1|1|PASS
+CHECK|TEST01|6|검토업무 제목|[가상] 에이테스트(주) 법인등기부등본 검토|[가상] 에이테스트(주) 법인등기부등본 검토|PASS
+CHECK|TEST01|7|검토업무 유형 · 상태|자료검토 · todo|자료검토 · todo|PASS
+CHECK|TEST01|8|검토업무 담당자 = 기업 담당 컨설턴트|[가상] 박담당|[가상] 박담당|PASS
+CHECK|TEST01|9|검토업무 기한 = 2영업일 뒤(kpjk_due(2))|true|true|PASS
+CHECK|TEST01|10|자동 기록(활동) — 시스템이 남김|system · 자동 생성: 법인등기부등본 검토 Task|system · 자동 생성: 법인등기부등본 검토 Task|PASS
+CHECK|TEST01|11|고객 알림 1건|1|1|PASS
+CHECK|TEST01|12|업무상태 변경: 프로젝트 단계 자료요청 → 자료접수|doc_received|doc_received|PASS
+CHECK|TEST01|13|단계 변경 자동 기록|1|1|PASS
+CHECK|TEST01|14|다른 기업(B)에는 업무 · 알림이 생기지 않음|0|0|PASS
+CHECK|TEST01|15|담당자 계정에서 보이는 자동 생성 검토업무|1|1|PASS
+CHECK|TEST01|16|담당자 계정에서 보이는 제출 파일|1|1|PASS
+CHECK|TEST01|17|담당자가 올린 파일은 검토업무를 만들지 않음|0|0|PASS
+CHECK|TEST01|18|반복 30건 → 자동 생성 검토업무 30건|30|30|PASS
+CHECK|TEST01|19|반복 30건 → 마지막 제출 때 단계 자료접수|doc_received|doc_received|PASS
+CHECK|TEST02|20|담당자 보완요청(상태 변경 1행)|1|1|PASS
+CHECK|TEST02|21|고객 계정에서 본 상태 · 사유|revision · 말소사항 포함 발급본으로 다시 올려 주세요.|revision · 말소사항 포함 발급본으로 다시 올려 주세요.|PASS
+CHECK|TEST02|22|재제출 뒤 고객 계정의 파일 수(1차 · 2차 모두 보존)|2|2|PASS
+CHECK|TEST02|23|재제출 → 검토업무 1건 더(새 제출 = 새 검토)|1|1|PASS
+CHECK|TEST02|24|담당자 검토 완료(상태 변경 1행)|1|1|PASS
+CHECK|TEST02|25|고객 계정에서 본 최종 상태|done|done|PASS
+CHECK|TEST02|26|고객은 검토 완료된 자료를 되돌릴 수 없다(상태 변경 거절)|true|true|PASS
+CHECK|TEST02|27|처리 전후 자동 기록 증가(재제출 검토업무 생성 1건)|1|1|PASS
+CHECK|TEST03|28|A → 고객용 기업 보기: 보이는 기업은 A 하나|[가상] 에이테스트(주)|[가상] 에이테스트(주)|PASS
+CHECK|TEST03|29|A → B 기업 행 읽기|0|0|PASS
+CHECK|TEST03|30|A → B 요청자료 읽기|0|0|PASS
+CHECK|TEST03|31|A → B 프로젝트 읽기|0|0|PASS
+CHECK|TEST03|32|A → B 요청 상태 바꾸기|true|true|PASS
+CHECK|TEST03|33|A → B 요청에 파일 올리기|true|true|PASS
+CHECK|TEST03|34|A → B 이름으로 요청 만들기|true|true|PASS
+CHECK|TEST03|35|A → 기업 표 직접(내부 메모 칸)|0|0|PASS
+CHECK|TEST03|36|A → 고객용 보기에 내부 메모 칸 없음|0|0|PASS
+CHECK|TEST03|37|A → 내부 업무(tasks)|0|0|PASS
+CHECK|TEST03|38|A → 상담 기록(consultations)|0|0|PASS
+CHECK|TEST03|39|A → 고객 비공개 프로젝트|0|0|PASS
+CHECK|TEST03|40|A → 내부 알림|0|0|PASS
+CHECK|TEST03|41|A → 내 역할을 관리자로 바꾸기|true|true|PASS
+CHECK|TEST03|42|B → A 요청자료 · 파일|0|0|PASS
+CHECK|TEST03|43|B → A 고객 알림|0|0|PASS
+CHECK|TEST03|44|B → 자기 요청자료는 보인다|1|1|PASS
+CHECK|TEST03|45|로그인 안 한 사용자 → 기업 · 요청자료|0|0|PASS
+CHECK|TEST03|46|공개 스키마 표 전부 RLS 켜짐|0|0|PASS
+CHECK|TEST04|47|같은 rule_key 두 번째 생성 → DB 가 거절|true|true|PASS
+CHECK|TEST04|48|같은 rule_key 세 번째 생성 → DB 가 거절|true|true|PASS
+CHECK|TEST04|49|그 rule_key 업무 수|1|1|PASS
+CHECK|TEST04|50|다른 근거(다른 rule_key)는 새 업무로 만들어짐|false|false|PASS
+CHECK|TEST04|51|같은 대상 실행 기록 두 번 만들기(두 기기 동시) → 한 줄만|true|true|PASS
+CHECK|TEST04|52|완료를 3번 기록 → 확인 업무 1건(rule_key self_run:sr_g1:done)|1|1|PASS
+CHECK|TEST04|53|완료를 3번 기록 → 담당자 알림은 기록마다(3건)|3|3|PASS
+CHECK|TEST04|54|자료제출 검토업무는 rule_key 없음(제출마다 새로)|2/2|2/2|PASS
+CHECK|TEST05|55|담당자: 단계 자료접수 → 진행(1행)|1|1|PASS
+CHECK|TEST05|56|고객 계정이 읽는 단계(고객용 보기)|in_progress|in_progress|PASS
+CHECK|TEST05|57|고객 계정에 고객 비공개 프로젝트는 없음|2|2|PASS
+CHECK|TEST05|58|담당자가 완료로 바꾼 뒤 고객 계정이 읽는 단계|done|done|PASS
+CHECK|TEST05|59|고객은 단계를 바꿀 수 없다|true|true|PASS
+CHECK|TEST06|60|고객: 담당자 확인 표시를 스스로 넣기 → 거절|true|true|PASS
+CHECK|TEST06|61|신청 · 선정 → 담당자 알림 2건|2|2|PASS
+CHECK|TEST06|62|선정 → 근거 확인 업무 1건(rule_key self_run:sr_p1:selected)|1|1|PASS
+CHECK|TEST06|63|담당자: 고객이 남긴 상태를 바꾸기 → 거절|true|true|PASS
+CHECK|TEST06|64|담당자: 근거 확인 표시만 남기기 → 허용(1행)|1|1|PASS
+CHECK|TEST06|65|기록 구분: 상태는 고객 입력 · 근거는 담당자 확인|selected · [가상] 박담당|selected · [가상] 박담당|PASS
+CHECK|TEST06|66|고객 B → A 의 실행 기록|0|0|PASS
+CHECK|CASE1|67|(원인 재현) 고객 계정이 검토업무를 직접 쓰기 → 서버가 거절|true|true|PASS
+CHECK|CASE2|68|(원인 재현) 활동 기록 project_id = 빈 글자 → 외래키 위반으로 거절|true|true|PASS
+CHECK|CASE2|69|(고친 방식) project_id = null → 저장|1|1|PASS
+CHECK|CASE4|70|고객용 기업 보기에 대표자 생년월일(ceo_birth) 칸 없음|0|0|PASS
+CHECK|CASE4|71|내부 기업 표에는 그대로 있음(담당자만)|1|1|PASS
+MEASURE|TEST01|고객 제출 1건 서버 처리|30회|최소 1.19ms|중앙값 1.35ms|최대 3.19ms
+SUMMARY|CASE1|1|0
+SUMMARY|CASE2|2|0
+SUMMARY|CASE4|2|0
+SUMMARY|TEST01|19|0
+SUMMARY|TEST02|8|0
+SUMMARY|TEST03|19|0
+SUMMARY|TEST04|8|0
+SUMMARY|TEST05|5|0
+SUMMARY|TEST06|7|0
+TOTAL|71|0
+# 끝 2026-12-18 15:56:27 KST

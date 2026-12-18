@@ -1,0 +1,11 @@
+$ 단위 시험:        29/29 파일 · OK 659 · FAIL 0   [ax-unit-2026-12-18.log]
+$ 업무 흐름(운영빌드): == OK 319 / FAIL 0   [ax-daily-2026-12-18-prod.log]
+$ 업무 흐름(개발서버): == OK 318 / FAIL 1 · 재실행 == OK 318 / FAIL 1 · 실패 항목: 21 휴대폰 내부 화면: 초가 흐름
+$ 서버 권한(RLS):    통과 | 실패 → 202 | 0   [ax-rls-2026-12-18.log]
+$ 서버 규칙:         TOTAL|71|0 · 고객 제출 1건 서버 처리|30회|최소 1.19ms|중앙값 1.35ms|최대 3.19ms
+$ 핵심기술01 비교:   필요한 후속 조치 포착 KPJK 8/8 · 기준선 3/8
+$                    불필요한 알림 · 업무 KPJK 0/4 · 기준선 3/4
+$ 문서분석 자동시험: OK 240 · FAIL 0 · == LossGuard 시험 모두 통과
+$ 문서분석 종단 시험: OK 28 · 종단 시험 모두 통과 · 44.1초
+$ 문서분석 성능 평가: 저장: lossguard/eval/results/2026-12-18-8a42a9e.md · lossguard/eval/results/2026-12-18-8a42a9e.json
+$ 스트레스:          저장: lossguard/eval/results/2026-12-18-8a42a9e-stress.md · .json

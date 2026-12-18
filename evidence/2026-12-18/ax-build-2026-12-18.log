@@ -1,0 +1,79 @@
+
+> kpjk-ax@0.1.0 build
+> next build
+
+▲ Next.js 16.3.4 (Turbopack)
+✓ Running next.config.ts took 33ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 10.1s
+  Running TypeScript ...
+  Finished TypeScript in 15.6s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/47) ...
+  Generating static pages using 3 workers (11/47) 
+  Generating static pages using 3 workers (23/47) 
+  Generating static pages using 3 workers (35/47) 
+✓ Generating static pages using 3 workers (47/47) in 683ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /api/programs
+├ ƒ /api/programs/sync
+├ ○ /ax/baseline
+├ ○ /ax/brief
+├ ○ /ax/clients
+├ ƒ /ax/clients/[id]
+├ ○ /ax/coach
+├ ○ /ax/consultations
+├ ○ /ax/dashboard
+├ ○ /ax/documents
+├ ○ /ax/growth
+├ ○ /ax/howto
+├ ○ /ax/inquiries
+├ ○ /ax/opportunities
+├ ○ /ax/programs
+├ ○ /ax/projects
+├ ƒ /ax/projects/[id]
+├ ○ /ax/reports
+├ ○ /ax/results
+├ ○ /ax/roadmap
+├ ○ /ax/schedule
+├ ○ /ax/selftest
+├ ○ /ax/settings
+├ ○ /ax/supplement
+├ ○ /ax/survey
+├ ○ /ax/tasks
+├ ○ /ax/video
+├ ○ /ax/why
+├ ○ /learn
+├ ƒ /learn/[id]
+├ ○ /login
+├ ○ /match
+├ ○ /portal
+├ ○ /portal/company
+├ ○ /portal/documents
+├ ○ /portal/inquiries
+├ ○ /portal/me
+├ ○ /portal/notifications
+├ ○ /portal/programs
+├ ○ /portal/projects
+├ ○ /portal/results
+├ ○ /portal/schedule
+├ ○ /portal/self
+├ ƒ /portal/self/growth/[area]
+├ ƒ /portal/self/learn/[id]
+├ ƒ /portal/self/program/[id]
+├ ○ /portal/services
+├ ○ /print/baseline
+├ ○ /print/evidence
+├ ƒ /print/quote/[id]
+└ ƒ /print/renewal/[id]
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+build exit=0
